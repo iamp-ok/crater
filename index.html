@@ -248,7 +248,7 @@ select option{background:#1a1d24;color:#fff}
     <button id="bp" class="pad pwr" hidden aria-label="Poder especial"><img id="pico" alt=""><small>PODER</small></button>
     <button id="bw" class="wpn"><img id="wico" class="wico" alt=""><span><b id="wname">Bazuca</b><small id="wammo">∞</small></span></button>
     <div id="pm" role="slider" aria-label="Potencia" aria-valuemin="0" aria-valuemax="100"><i id="pmfill"></i><span id="pmtxt">60%</span></div>
-    <button id="bdrop" class="pad small dropb" hidden title="Dejarlo a tus pies (tecla D)">Dejar</button>
+    <button id="bdrop" class="pad small dropb" hidden title="Dejarlo a tus pies (en el aire también con Salto)">Dejar</button>
     <button id="bf" class="fire">Fuego</button>
   </div>
 </div>
@@ -589,14 +589,14 @@ const WEAPONS = {
   obus:        { hidden: 1, r: 44, d: 34 },
   contenedor:  { hidden: 1, r: 105, d: 95 },
   balist:      { hidden: 1, r: 120, d: 100 },
-  muchachos:   { squad: 1, n: '¡Muchachos!', type: 'squad', d: 24, ammo: INF, info: 'La hinchada teutona de celeste y blanco cruza el mapa cantando y atropella a los rivales. Llueven papelitos.' },
-  pogo:        { squad: 1, n: 'Pogo', type: 'squad', d: 22, ammo: INF, info: 'Una marea de fans hace pogo con banderas y lleva en andas a su amigo en silla de ruedas. Atropellan a los rivales.' },
-  murcielagos: { squad: 1, n: 'Bandada nocturna', type: 'squad', d: 22, ammo: INF, info: 'Cientos de murciélagos salen de la oscuridad y atacan a cada rival.' },
-  portales:    { squad: 1, n: 'Portales', type: 'squad', d: 26, ammo: INF, info: 'Se abren portales junto a cada rival: sale un héroe, golpea y vuelve a desaparecer.' },
-  kiaura:      { squad: 1, n: 'Ráfaga conjunta', type: 'squad', d: 24, ammo: INF, info: 'Los guerreros aparecen en el cielo, cargan energía juntos y disparan a cada rival.' },
-  liga:        { squad: 1, n: 'Vuelo estelar', type: 'squad', d: 24, ammo: INF, info: 'Los héroes cruzan el cielo como cometas y se lanzan en picada sobre cada rival.' },
-  plaga:       { squad: 1, n: 'Plaga', type: 'squad', d: 22, ammo: INF, info: 'Tiembla el suelo y salen gusanos gigantes debajo de cada rival.' },
-  drones:      { squad: 1, n: 'Escuadrilla estelar', type: 'squad', d: 26, ammo: INF, info: 'Naves de combate cruzan el cielo y disparan su cañón láser sobre cada rival.' },
+  muchachos:   { squad: 1, n: '¡Muchachos!', type: 'squad', d: 24, ammo: 1, info: 'La hinchada teutona de celeste y blanco cruza el mapa cantando y atropella a los rivales. Llueven papelitos.' },
+  pogo:        { squad: 1, n: 'Pogo', type: 'squad', d: 22, ammo: 1, info: 'Una marea de fans hace pogo con banderas y lleva en andas a su amigo en silla de ruedas. Atropellan a los rivales.' },
+  murcielagos: { squad: 1, n: 'Bandada nocturna', type: 'squad', d: 22, ammo: 1, info: 'Cientos de murciélagos salen de la oscuridad y atacan a cada rival.' },
+  portales:    { squad: 1, n: 'Portales', type: 'squad', d: 26, ammo: 1, info: 'Se abren portales junto a cada rival: sale un héroe, golpea y vuelve a desaparecer.' },
+  kiaura:      { squad: 1, n: 'Ráfaga conjunta', type: 'squad', d: 24, ammo: 1, info: 'Los guerreros aparecen en el cielo, cargan energía juntos y disparan a cada rival.' },
+  liga:        { squad: 1, n: 'Vuelo estelar', type: 'squad', d: 24, ammo: 1, info: 'Los héroes cruzan el cielo como cometas y se lanzan en picada sobre cada rival.' },
+  plaga:       { squad: 1, n: 'Plaga', type: 'squad', d: 22, ammo: 1, info: 'Tiembla el suelo y salen gusanos gigantes debajo de cada rival.' },
+  drones:      { squad: 1, n: 'Escuadrilla estelar', type: 'squad', d: 26, ammo: 1, info: 'Naves de combate cruzan el cielo y disparan su cañón láser sobre cada rival.' },
   bananita:    { hidden: 1, fuse: 1, contact: 1, bounce: .5, r: 36, d: 28 },
   tajada:      { hidden: 1, fuse: 1, bounce: .35, r: 32, d: 24 },
   frutilla:    { hidden: 1, fuse: 1, bounce: .5, r: 24, d: 16 },
@@ -1328,7 +1328,7 @@ function newGame(cfg) {
   const mult = cfg.ammo === 'mucha' ? 2 : 1;
   cfg.teams.forEach((d, ti) => {
     const T = { name: d.name, color: d.color, dark: darken(d.color), ai: d.ai, err: d.err || 0, perr: d.perr || 0, cur: -1, sel: 'cohete', fuse: 3, ammo: {}, squad: d.squad, members: d.members };
-    for (const w of WKEYS) { const a = WEAPONS[w].ammo; if (WEAPONS[w].own && cfg.super === false) { T.ammo[w] = 0; continue; } T.ammo[w] = cfg.ammo === 'infinita' ? INF : cfg.ammo === 'escasa' ? (a === INF ? INF : Math.max(1, Math.floor(a / 2))) : a * mult; }
+    for (const w of WKEYS) { const a = WEAPONS[w].ammo; if (WEAPONS[w].own && cfg.super === false) { T.ammo[w] = 0; continue; } T.ammo[w] = WEAPONS[w].squad ? 1 : cfg.ammo === 'infinita' ? INF : cfg.ammo === 'escasa' ? (a === INF ? INF : Math.max(1, Math.floor(a / 2))) : a * mult; }
     g.teams.push(T);
     d.members.forEach(mb => {
       const cls = CLASSES[mb.cls] ? mb.cls : 'robot', hp = d.hp + (CLASSES[cls].m.hp || 0);
@@ -4263,6 +4263,8 @@ const JT = { down: false, fired: false, hold: 0, tap: 0, last: 0 };
 function jumpPress() {
   if (!humanMove()) return;
   const u = g.cur, T = g.teams[u.team];
+  // en el aire (cuerda, bungee, mochila o saltando) Salto deja el explosivo elegido
+  if ((u.air || u.rope || u.jet > 0) && humanAim() && canDepo(T.sel)) { depoFire(); return; }
   if (T.sel === 'viga' && g.phase === 'aim') { g.gang = (g.gang + Math.PI / 8) % Math.PI; return; }
   if (u.jet > 0 || JT.down) return;
   const now = performance.now();
@@ -4360,11 +4362,10 @@ addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   keys[e.code] = true;
   if (e.code === 'Space' && !e.repeat && llamaAct()) { e.preventDefault(); return; }
-  if (e.code === 'KeyD' && !e.repeat && humanAim()) { depoFire(); return; }
   if (!humanMove()) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault();
   if (e.code === 'Space' && !e.repeat) startCharge();
-  if ((e.code === 'Enter' || e.code === 'KeyJ') && !e.repeat && !(g.cur.jet > 0)) jumpPress();
+  if ((e.code === 'Enter' || e.code === 'KeyJ') && !e.repeat && (!(g.cur.jet > 0) || canDepo(g.teams[g.cur.team].sel))) jumpPress();
   if (e.code === 'Backspace' && !e.repeat) { e.preventDefault(); jumpKind(g.cur, 'back'); }
   const fk = /^F([1-9]|10)$/.exec(e.code); if (fk) { e.preventDefault(); if (g.phase === 'aim') groupKey(+fk[1] - 1); }
   if (e.code === 'Tab' && g.phase === 'aim') cycleWeapon(e.shiftKey ? -1 : 1);
@@ -4383,7 +4384,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '46';
+const BUILD = '47';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
