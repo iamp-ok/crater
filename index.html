@@ -26,6 +26,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .bar i{display:block;height:100%;transition:width .4s}
 #mid{text-align:center;display:grid;justify-items:center;gap:2px}
 #timer{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-size:24px;font-weight:800;background:var(--panel);border:2px solid var(--line)}
+#turnteam{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 10px;border-radius:12px;background:var(--c,#555);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);box-shadow:0 1px 6px rgba(0,0,0,.4);white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}#turnteam:empty{display:none}
 #timer.warn{border-color:var(--acc);color:var(--acc)}
 #turnname{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;text-shadow:0 1px 3px #000;white-space:nowrap}
 #right{justify-self:end;display:grid;gap:6px;justify-items:end}
@@ -227,7 +228,7 @@ select option{background:#1a1d24;color:#fff}
 
 <div id="hud" hidden>
   <div id="teams" class="card"></div>
-  <div id="mid"><div id="timer">30</div><div id="turnname"></div></div>
+  <div id="mid"><div id="timer">30</div><div id="turnname"></div><div id="turnteam"></div></div>
   <div id="right">
     <div id="windbox" class="card"><div><span>Viento</span><span id="windarrows"></span><span id="windtxt">0</span></div><div id="windbar"><i id="windfill"></i></div></div>
     <div class="minis"><button id="zout" class="mini" aria-label="Alejar">−</button><button id="zin" class="mini" aria-label="Acercar">+</button><button id="mapbtn" class="mini">Mapa</button><button id="lblbtn" class="mini" aria-label="Nombres y energía">👁</button><button id="fsbtn" class="mini" aria-label="Pantalla completa" hidden>⛶</button><button id="pausebtn" class="mini" aria-label="Pausa">II</button></div>
@@ -2584,15 +2585,10 @@ function lostUnit(u, how) {
 }
 // Dos personajes en el suelo no se superponen: el que camina empuja al otro despacio
 function separateUnits(dt) {
-  const L = g.units.filter(u => u.alive && !u.air && u.bye == null && !u.swim);
-  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
-    const a = L[i], b = L[j], dx = b.x - a.x;
-    if (Math.abs(dx) >= 15 || Math.abs(b.y - a.y) > 18) continue;
-    const dir = dx > 0 || (dx === 0 && i < j) ? 1 : -1;
-    // empuja al que no es el del turno (o a los dos si ninguno lo es)
-    const mv = a === g.cur ? [b] : b === g.cur ? [a] : [a, b];
-    for (const m of mv) { m.sepA = (m.sepA || 0) + 70 * dt; while (m.sepA >= 1) { m.sepA--; const d = m === a ? -dir : dir; const ok = walkStep(m, d, 6); m.walkD = (m.walkD || 1) - 1; if (!ok) { m.sepA = 0; break; } } }
-  }
+  // caminar contra otro solo lo hace tambalear (no lo mueve: empujar no puede ser un arma)
+  const u = g.cur; if (!u || !u.alive || u.air || !(g.phase === 'aim' || g.phase === 'retreat')) return;
+  const ws = (u.walkD || 0) !== (u.sepD || 0); u.sepD = u.walkD || 0; if (!ws) return;
+  for (const v of g.units) if (v !== u && v.alive && !v.air && v.bye == null && Math.abs(v.x - u.x) < 15 && Math.abs(v.y - u.y) < 18) { if (!v.wobT || g.time - v.wobT > .5) { v.wobT = g.time; v.wobD = Math.sign(v.x - u.x) || u.face; } }
 }
 // Un personaje lanzado arrastra a los que encuentra en el camino (y les pega un poco).
 function bumpUnits(u) {
@@ -3623,11 +3619,13 @@ function drawRope(u) {
 }
 function drawUnit(u) {
   if (u.rope) drawRope(u);
+  if (!u.air && u.alive && g.mode !== 'demo') { const T0 = g.teams[u.team]; ctx.save(); ctx.globalAlpha = .55; ctx.strokeStyle = T0.color; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(u.x, u.y + 1, 15, 4.5, 0, 0, 7); ctx.stroke(); ctx.restore(); }
   const T = g.teams[u.team], act = u === g.cur && (g.phase === 'aim' || g.phase === 'retreat');
   ctx.save(); ctx.translate(u.x, u.y); ctx.scale(US, US);
   const A = CLASSES[u.cls].a;
   if (act) { ctx.globalCompositeOperation = 'lighter'; glow(0, -22, 32, A && A.aura ? A.aura : T.color, A && A.aura ? .45 + .2 * Math.sin(g.time * 9) : .16); ctx.globalCompositeOperation = 'source-over'; }
   if (u.rot) { ctx.translate(0, -20); ctx.rotate(u.rot); ctx.translate(0, 20); }
+  if (u.wobT != null && !u.air) { const k = g.time - u.wobT; if (k >= 0 && k < .7) ctx.rotate(Math.sin(k * 22) * (1 - k / .7) * .16 * (u.wobD || 1)); }
   if (u.bflip != null && u.air) { const k = clamp((g.time - u.bflip) / .62, 0, 1); ctx.translate(0, -20); ctx.rotate(-u.face * 6.283 * k * k * (3 - 2 * k)); ctx.translate(0, 20); }
   // camina si sus pasos avanzaron hace poco (así la animación se ve igual en todos los dispositivos)
   let ws = walkSeen.get(u); const nowS = performance.now() / 1000;
@@ -3853,7 +3851,7 @@ function drawLabels(sh) {
     const LM = save.labels || 'all';
     ctx.font = `700 15px ${FONT}`; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(5,5,8,.85)';
     if (LM !== 'none') { ctx.strokeText(u.hp, sx, top); ctx.fillStyle = T.color; ctx.fillText(u.hp, sx, top); }
-    if (LM === 'all') { ctx.font = `600 13px ${FONT}`; ctx.strokeText(u.name.toUpperCase(), sx, top - 14); ctx.fillStyle = 'rgba(240,230,216,.92)'; ctx.fillText(u.name.toUpperCase(), sx, top - 14); }
+    if (LM === 'all') { ctx.font = `600 13px ${FONT}`; ctx.strokeText(u.name.toUpperCase(), sx, top - 14); ctx.fillStyle = T.color; ctx.fillText(u.name.toUpperCase(), sx, top - 14); }
     if (u === g.cur && (g.phase === 'aim' || g.phase === 'retreat')) {
       const b = Math.sin(g.time * 6) * 3; ctx.fillStyle = '#f0e6d8'; ctx.beginPath(); ctx.moveTo(sx - 6, top - 40 + b); ctx.lineTo(sx + 6, top - 40 + b); ctx.lineTo(sx, top - 32 + b); ctx.fill();
       const w = WEAPONS[T.sel];
@@ -3897,6 +3895,8 @@ function updateHud() {
   $('timer').classList.toggle('warn', (human && g.timer < 6) || g.phase === 'retreat');
   setTxt('turnname', g.cur ? g.cur.name : '');
   $('turnname').style.color = T ? T.color : '';
+  { let tt = ''; if (T && g.phase !== 'over') { tt = T.name; if (T.ai) tt += ' · IA'; else if (g.mode === 'net') { const pl = (NET.players || []).find(p => p.team === T.name && !p.bot); tt += ' · ' + (netMine(g.cur.team) ? 'Vos' : pl ? pl.name : 'Jugador'); } }
+    setTxt('turnteam', tt); if (T && hudCache.ttc !== T.color) { hudCache.ttc = T.color; $('turnteam').style.setProperty('--c', T.color); } }
   const w = g.wind, lv = Math.min(4, Math.ceil(Math.abs(w) / .4));
   setTxt('windtxt', w === 0 ? 'calma' : Math.abs(w).toFixed(1));
   setTxt('windarrows', lv ? (w < 0 ? '◀'.repeat(lv) : '▶'.repeat(lv)) : '');
@@ -4370,7 +4370,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '43';
+const BUILD = '44';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
