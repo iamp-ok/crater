@@ -240,6 +240,7 @@ select option{background:#1a1d24;color:#fff}
     <button id="bl" class="pad" aria-label="Caminar a la izquierda">◀</button>
     <button id="br" class="pad" aria-label="Caminar a la derecha">▶</button>
     <button id="bj" class="pad small">Salto</button>
+    <button id="bdn" class="pad small" hidden>Bajar</button>
   </div>
   <div class="grp">
     <button id="bs" class="pad pwr sqd" hidden aria-label="Poder de equipo"><img id="sico" alt=""><small>EQUIPO</small></button>
@@ -511,6 +512,8 @@ const WEAPONS = {
   motosierra:  { c: 'Cuerpo a cuerpo', n: 'Motosierra', type: 'melee', d: 15, multi: 5, reach: 30, knock: 420, carve: 10, ammo: 1, info: 'Cinco cortes seguidos y un empujón final.' },
   teleport:    { c: 'Movimiento', n: 'Teletransporte', type: 'tele', tgt: 1, ammo: 3, info: 'Toca el destino. Termina tu turno.' },
   jetpack:     { c: 'Movimiento', n: 'Mochila cohete', type: 'jet', ammo: 2, info: 'Vuela 5 s con ◀ ▶ y Salto. Luego puedes disparar.' },
+  cuerda:      { c: 'Movimiento', n: 'Cuerda ninja', type: 'rope', nocd: 1, ammo: 5, info: 'Apuntá a una pared o un techo y disparala. Balanceate con ◀ ▶, Salto sube y Bajar baja. Fuego te suelta (y podés volver a tirarla en el aire). No termina tu turno.' },
+  bungee:      { c: 'Movimiento', n: 'Bungee', type: 'bungee', ammo: 3, info: 'Solo desde un borde, mirando al vacío: saltás atado a una cuerda elástica. ◀ ▶ para balancearte, Salto y Bajar cambian el largo, Fuego te suelta.' },
   salto:       { c: 'Movimiento', n: 'Supersalto', type: 'leap', pow: 1, ammo: 3, info: 'Te lanza con el ángulo y la potencia elegidos, sin daño al caer.' },
   viga:        { c: 'Construcción', n: 'Viga', type: 'girder', tgt: 1, ammo: 4, info: 'Toca dónde ponerla. Salto la gira.' },
   muro:        { c: 'Construcción', n: 'Muro de roca', type: 'wall', tgt: 1, ammo: 3, info: 'Crea un bloque de roca donde toques.' },
@@ -1361,7 +1364,7 @@ function nextTurn() {
   if (mapView) { mapView = false; $('mapbtn').classList.remove('on'); }
   const T = g.teams[g.ti], us = g.units.filter(u => u.team === g.ti);
   for (let k = 1; k <= us.length; k++) { const i = (T.cur + k) % us.length; if (us[i].alive) { T.cur = i; g.cur = us[i]; break; } }
-  for (const u of g.units) { u.jet = 0; u.tgt = null; }
+  for (const u of g.units) { u.jet = 0; u.tgt = null; u.rope = null; u.ropeFree = 0; }
   if (g.cur.st === 'down') { g.cur.st = 'getup'; g.cur.stT = .4; g.cur.slide = 0; g.cur.slope = 0; }
   g.cur.idleA = null;
   g.turn++; T.turns = (T.turns || 0) + 1; if (g.cur.pcd > 0) g.cur.pcd--;
@@ -1632,6 +1635,22 @@ function fire() {
     case 'wave': consume(); g.phase = 'fly'; wave(u, w, dm); break;
     case 'dash': consume(); g.phase = 'fly'; dash(u, w, dm); break;
     case 'squad': consume(); g.phase = 'fly'; squadPower(u, k, w, dm); break;
+    case 'rope': {
+      let hx = null, hy = null; const sx = u.x, sy = u.y - SH;
+      for (let d = 14; d < 520; d += 3) { const x = sx + Math.cos(a) * d, y = sy + Math.sin(a) * d; if (x < 0 || x > W || y > g.water) break; if (sol(x, y)) { hx = x; hy = y; break; } }
+      if (hx == null) { banner('No se enganchó', '#e8552a', 'Apuntá a una pared o un techo más cerca'); return; }
+      if (!u.ropeFree) consume(); u.ropeFree = 1;
+      u.rope = { x: Math.round(hx), y: Math.round(hy), len: Math.max(30, Math.hypot(hx - u.x, hy - (u.y - CY))) }; u.air = true; u.st = null; u.noFall = true; u.rot = 0; u.spin = 0; u.y -= 1;
+      g.beams.push({ x1: sx, y1: sy, x2: hx, y2: hy, life: .15, max: .15, c: '230,220,200', thin: 1 }); sfx.jump(); afterUse(T, k); break;
+    }
+    case 'bungee': {
+      const f = u.face;
+      let gap = !u.air; for (let y = u.y + 3; gap && y < u.y + 70; y += 4) if (sol(u.x + f * 12, y)) gap = false;
+      if (!gap) { banner('Solo desde un borde', '#e8552a', 'Caminá hasta el borde y mirá hacia el vacío'); return; }
+      consume(); u.rope = { x: Math.round(u.x + f * 4), y: Math.round(u.y), len: 0, rest: 150, bungee: 1 };
+      u.air = true; u.st = null; u.noFall = true; u.rot = 0; u.spin = 0; u.x += f * 8; u.vx = f * 90; u.vy = -70;
+      sfx.jump(); banner('¡Bungee!', T.color, 'Fuego te suelta'); afterUse(T, k); break;
+    }
     case 'grapple': {
       const dx = u.tgt.x - u.x, dy = u.tgt.y - (u.y - 20), L = Math.hypot(dx, dy);
       if (L > 560) { banner('Demasiado lejos', '#e8552a'); return; }
@@ -1769,10 +1788,12 @@ function melee(u, w, dm) {
 function meleeHit(u, w, dm, last) {
   if (!u.alive) return;
   let hit = false; const reach = w.reach || 30, kn = last ? (w.knock || 430) : 0;
+  // el golpe sale en la dirección en que apuntás (inclinando el arma); la IA mantiene el golpe clásico
+  const ai = g.teams[u.team].ai, el = clamp(u.elev || 0, -.15, 1.45), kx = ai ? u.face * kn : u.face * Math.cos(el) * kn * 1.25, ky = ai ? -kn * .75 : -Math.max(.12, Math.sin(el)) * kn * 1.25;
   for (const v of g.units) {
     if (v === u || !v.alive) continue;
     const dx = (v.x - u.x) * u.face, dy = v.y - u.y;
-    if (dx > -4 && dx < reach && Math.abs(dy) < 30) { hurt(v, Math.round(w.d * dm)); if (kn) knock(v, u.face * kn, -kn * .75); hit = true; }
+    if (dx > -4 && dx < reach && Math.abs(dy) < 30) { hurt(v, Math.round(w.d * dm)); if (kn) { knock(v, kx, ky); v.kbBy = g.units.indexOf(u); v.kbT = g.time; } hit = true; }
   }
   if (w.carve) carve(u.x + u.face * 20, u.y - CY, w.carve, false);
   g.rings.push({ x: u.x + u.face * 20, y: u.y - CY, r0: 4, r1: 36, life: .3, max: .3 });
@@ -2418,7 +2439,7 @@ function updFires(dt) {
     if (f.t <= 0 || !u.alive) g.flamer = null;
   }
   for (const f of g.fires) {
-    f.life -= dt;
+    f.life -= dt * (f.stuck ? .55 : 1); // en el suelo arde bastante más
     if (!f.stuck) {
       f.vy += G * .6 * dt; f.vx += g.wind * 120 * dt;
       const nx = f.x + f.vx * dt, ny = f.y + f.vy * dt;
@@ -2461,8 +2482,35 @@ function animUnit(u, dt) {
   if (r < .28) { u.face = fx > u.x ? 1 : -1; u.idleT = .8 + Math.random() * 2; }
   else { u.idleA = ['look', 'stretch', 'shift', 'scratch', 'look', 'shift'][Math.random() * 6 | 0]; u.idleT = 1.1 + Math.random() * 1.8; }
 }
+function ropeStep(u, dt) {
+  const R = u.rope;
+  if (!u.alive || u !== g.cur || !(g.phase === 'aim' || g.phase === 'retreat')) { u.rope = null; return false; }
+  const human = !g.teams[u.team].ai && !paused;
+  const lr = human ? (hold.r || keys.ArrowRight ? 1 : 0) - (hold.l || keys.ArrowLeft ? 1 : 0) : 0, up = human && (hold.j || keys.ArrowUp), dn = human && (hold.dn || keys.ArrowDown);
+  if (lr) u.face = lr;
+  u.vx += lr * (R.bungee ? 230 : 400) * dt; u.vy += G * dt;
+  if (R.bungee) {
+    if (up) R.rest = Math.max(40, R.rest - 130 * dt); if (dn) R.rest = Math.min(420, R.rest + 130 * dt);
+    const dx = u.x - R.x, dy = u.y - CY - R.y, d = Math.hypot(dx, dy) || 1;
+    if (d > R.rest) { const rx = dx / d, ry = dy / d, f = (d - R.rest) * 10; u.vx -= rx * f * dt; u.vy -= ry * f * dt; const vr = u.vx * rx + u.vy * ry; u.vx -= rx * vr * 1.1 * dt; u.vy -= ry * vr * 1.1 * dt; }
+  } else { if (up) R.len = Math.max(24, R.len - 170 * dt); if (dn) R.len = Math.min(520, R.len + 170 * dt); }
+  u.vx *= 1 - .1 * dt;
+  const hitAt = (x, y) => sol(x, y) || sol(x, y - 26) || sol(x - 7, y - 14) || sol(x + 7, y - 14);
+  const n = Math.max(1, Math.ceil(Math.hypot(u.vx, u.vy) * dt / 2)), h = dt / n;
+  for (let i = 0; i < n; i++) {
+    let nx = u.x + u.vx * h, ny = u.y + u.vy * h;
+    if (!R.bungee) { const ex = nx - R.x, ey = ny - CY - R.y, e = Math.hypot(ex, ey) || 1; if (e > R.len) { const rx = ex / e, ry = ey / e; nx = R.x + rx * R.len; ny = R.y + ry * R.len + CY; const vr = u.vx * rx + u.vy * ry; if (vr > 0) { u.vx -= rx * vr; u.vy -= ry * vr; } } }
+    if (hitAt(nx, ny)) { if (!hitAt(nx, u.y)) { ny = u.y; u.vy *= -.15; } else if (!hitAt(u.x, ny)) { nx = u.x; u.vx *= -.15; } else { u.vx *= -.15; u.vy *= -.15; break; } }
+    u.x = nx; u.y = ny;
+  }
+  u.rot = 0; u.air = true;
+  if (u.y > g.water - 3 || u.x < 2 || u.x > W - 2) { u.rope = null; return false; }
+  return true;
+}
+function ropeRelease(u) { if (!u.rope) return; u.rope = null; u.air = true; u.noFall = true; u.vy -= 30; sfx.jump(); }
 function updUnit(u, dt) {
   if (!u.alive) return;
+  if (u.rope) { if (ropeStep(u, dt)) { animUnit(u, dt); return; } u.air = true; }
   if (u.jet > 0 && u === g.cur && g.phase === 'aim' && !g.teams[u.team].ai) {
     const up = hold.j || keys.ArrowUp || keys.Enter, lr = (hold.r || keys.ArrowRight ? 1 : 0) - (hold.l || keys.ArrowLeft ? 1 : 0);
     if (up || lr) {
@@ -2534,17 +2582,31 @@ function lostUnit(u, how) {
   }
   if (u === g.cur && (g.phase === 'aim' || g.phase === 'retreat')) endTurn();
 }
+// Dos personajes en el suelo no se superponen: el que camina empuja al otro despacio
+function separateUnits(dt) {
+  const L = g.units.filter(u => u.alive && !u.air && u.bye == null && !u.swim);
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+    const a = L[i], b = L[j], dx = b.x - a.x;
+    if (Math.abs(dx) >= 15 || Math.abs(b.y - a.y) > 18) continue;
+    const dir = dx > 0 || (dx === 0 && i < j) ? 1 : -1;
+    // empuja al que no es el del turno (o a los dos si ninguno lo es)
+    const mv = a === g.cur ? [b] : b === g.cur ? [a] : [a, b];
+    for (const m of mv) { m.sepA = (m.sepA || 0) + 70 * dt; while (m.sepA >= 1) { m.sepA--; const d = m === a ? -dir : dir; const ok = walkStep(m, d, 6); m.walkD = (m.walkD || 1) - 1; if (!ok) { m.sepA = 0; break; } } }
+  }
+}
 // Un personaje lanzado arrastra a los que encuentra en el camino (y les pega un poco).
 function bumpUnits(u) {
   const sp = Math.hypot(u.vx, u.vy);
-  if (sp < 140 || !(u.knocked || (u.pushT && g.time - u.pushT < 1.5))) return;
+  if (sp < 110 || !(u.knocked || (u.pushT && g.time - u.pushT < 1.5))) return;
   for (const v of g.units) {
     if (v === u || !v.alive || v.bye != null) continue;
+    // quien dio el golpe no sale volando con su propio batazo
+    if ((u.kbBy != null && g.units[u.kbBy] === v && g.time - u.kbT < 1.2) || (v.kbBy != null && g.units[v.kbBy] === u && g.time - v.kbT < 1.2)) continue;
     const dx = v.x - u.x, dy = (v.y - CY) - (u.y - CY);
     if (dx * dx + dy * dy > (UR * 2 - 3) ** 2) continue;
     if (v.bumpT && g.time - v.bumpT < .35) continue;
     if (Math.hypot(v.vx, v.vy) > sp * .8 && v.air) continue;
-    v.bumpT = g.time; u.bumpT = g.time;
+    v.bumpT = g.time; u.bumpT = g.time; if (u.kbBy != null && g.time - u.kbT < 1.2) { v.kbBy = u.kbBy; v.kbT = u.kbT; }
     v.vx = u.vx * .85 + Math.sign(dx || u.vx) * 30; v.vy = Math.min(v.vy, u.vy * .8, -170);
     v.air = true; v.knocked = true; v.st = null; v.y -= 2; v.spin = (Math.random() - .5) * 8;
     u.vx *= .8; u.vy *= .9;
@@ -2715,11 +2777,11 @@ function update(dt) {
         const sec = Math.ceil(g.timer);
         if (sec <= 5 && sec !== g.lastTick && sec > 0) { g.lastTick = sec; sfx.tick(); }
       }
-      if (!paused && !(u.jet > 0)) {
+      if (!paused && !(u.jet > 0) && !u.rope) {
         if (hold.l || keys.ArrowLeft) walk(u, -1, dt); else if (hold.r || keys.ArrowRight) walk(u, 1, dt);
       }
       if (!paused && g.phase === 'aim') {
-        if (!(u.jet > 0)) { if (keys.ArrowUp) u.elev = Math.min(1.55, u.elev + 1.2 * dt); if (keys.ArrowDown) u.elev = Math.max(-1.55, u.elev - 1.2 * dt); }
+        if (!(u.jet > 0) && !u.rope) { if (keys.ArrowUp) u.elev = Math.min(1.55, u.elev + 1.2 * dt); if (keys.ArrowDown) u.elev = Math.max(-1.55, u.elev - 1.2 * dt); }
         if (keys.KeyX) u.pow = Math.min(1, u.pow + .6 * dt);
         if (keys.KeyZ) u.pow = Math.max(.05, u.pow - .6 * dt);
         if (g.charge && g.charge.pw) { g.charge.t += dt; u.pow = Math.min(1, .05 + g.charge.t / 1.5); if (Math.floor(g.charge.t * 12) !== g.charge.b) { g.charge.b = Math.floor(g.charge.t * 12); sfx.charge(u.pow); } }
@@ -2732,6 +2794,7 @@ function update(dt) {
   for (const s of g.sched) { s.t -= dt; if (s.t <= 0 && !s.done) { s.done = true; s.f(); } }
   g.sched = g.sched.filter(s => !s.done);
   for (const v of g.units) updUnit(v, dt);
+  if (NET.role !== 'guest') separateUnits(dt);
   updGraves(dt); updConf(dt);
   updProj(dt); updVeh(dt); updMines(dt); updFires(dt); updCrates(dt); updDecor(dt); updGas(dt); updSinkers(dt);
   for (const b of g.beams) b.life -= dt; g.beams = g.beams.filter(b => b.life > 0);
@@ -2744,7 +2807,7 @@ function update(dt) {
   g.flash = Math.max(0, g.flash - dt * 1.6);
   g.windX += g.wind * dt;
   if (Math.random() < .25 + Math.abs(g.wind) * .8) { const vw = cw / cam.s; P(cam.x + (Math.random() - .5) * vw, cam.y + (Math.random() - .5) * ch / cam.s, g.wind * 160, 6 + Math.random() * 10, 3, 1.3, '#c8b8a0', 'mote'); }
-  const busy = g.sinkers.some(k => k.t < 1.4) || g.proj.length || g.flamer || g.fires.length || g.veh.length || g.sched.length || g.mines.some(m => m.count > 0 || m.air);
+  const busy = g.sinkers.some(k => k.t < 1.4) || g.proj.length || g.flamer || g.fires.some(f => !f.stuck && f.life > 0) || g.veh.length || g.sched.length || g.mines.some(m => m.count > 0 || m.air);
   if (g.phase === 'fly' && !busy && !g.beams.some(b => b.life > .35)) {
     const cu = g.cur;
     if (!g.retreated && cu && cu.alive && !g.teams[cu.team].ai && g.mode !== 'demo') { g.retreated = true; g.phase = 'retreat'; g.retreat = 2; banner('¡Reubicate!', g.teams[cu.team].color); }
@@ -3168,7 +3231,7 @@ function drawHeld(c, wk, col) {
     }
     case 'scan': c.fillStyle = '#2a2a2e'; c.fillRect(4, -1.6, 17, 3.2); c.fillStyle = '#5a3a22'; c.fillRect(3, -1, 5, 4); break;
     case 'boom': if (wk === 'platillo') { c.fillStyle = '#d4a017'; E(c, 10, 0, 1.6, 5); break; } c.fillStyle = wk === 'escudo' ? col : '#2b2d33'; E(c, 10, 0, wk === 'escudo' ? 4.5 : 4, wk === 'escudo' ? 4.5 : 1.6); break;
-    case 'tele': case 'plane': case 'heli': case 'sky': case 'air': case 'girder': case 'wall': case 'grapple':
+    case 'tele': case 'plane': case 'heli': case 'sky': case 'air': case 'girder': case 'wall': case 'grapple': case 'rope': case 'bungee':
       c.fillStyle = '#2a2a2e'; c.fillRect(7, -2.5, 4, 5); c.strokeStyle = '#888'; c.lineWidth = .6; c.beginPath(); c.moveTo(10, -2.5); c.lineTo(11, -7); c.stroke(); break;
     case 'dash': case 'jet': case 'drill': case 'drop': case 'mine': case 'heal': break;
     case 'volley': { const gr = c.createRadialGradient(10, 0, 0, 10, 0, 6); gr.addColorStop(0, 'rgba(220,245,255,1)'); gr.addColorStop(1, 'rgba(140,210,255,0)'); c.fillStyle = gr; c.beginPath(); c.arc(10, 0, 6, 0, 7); c.fill(); break; }
@@ -3182,7 +3245,7 @@ function drawHeld(c, wk, col) {
 }
 
 /* ---------------- Íconos de armas ---------------- */
-const ICON_OF = { carpincho: 'capy', pogo: 'guitar', murcielagos: 'bat', portales: 'portal', kiaura: 'energy', liga: 'star', plaga: 'burrow', drones: 'fighter', sandia: 'melon', frutillas: 'berry', coco: 'coco', mate: 'mate', piano: 'piano', gallina: 'hen', bombo: 'drum', saxo: 'sax', platillos: 'cymbal', llama: 'llama', espadon: 'sword', yelmo: 'helm', brazocanon: 'blaster', baba: 'gas', patarana: 'boot', aplauso: 'sound', deslizada: 'dash', micro: 'mic', bajohacha: 'axe', escudazo: 'shieldbash', vuelo: 'dash', lazo: 'whip', torbellino: 'quake', punoki: 'fist', termica: 'grenade', plasma: 'saber', vacio: 'sound', blaster: 'blaster', cosmica: 'quake', ballesta: 'arrow', rugido: 'sound', banana: 'banana', bendita: 'holy', burro: 'donkey', muchachos: 'flagAR', cohete: 'rocket', misil: 'missile', mortero: 'cluster', racimog: 'cluster', dinamita: 'dynamite', mina: 'mine', barril: 'barrel', roca: 'rock', termobarica: 'thermo', granada: 'grenade', mega: 'mega', pegajosa: 'sticky', incendiaria: 'incend', bombardero: 'plane', napalm: 'napalm', heli: 'heli', balistico: 'ballistic', artilleria: 'shells', aereo: 'bombs', escopeta: 'shotgun', rayo: 'beam', lanzallamas: 'flame', aliento: 'breath', martillo: 'hammer', teleport: 'tele', jetpack: 'jet', salto: 'leap', viga: 'girder', muro: 'wall', taladro: 'drill', madriguera: 'burrow', onda: 'energy', esfera: 'sphere', escudo: 'shield', enjambre: 'swarm', repulsor: 'repulsor', relampago: 'bolt', tormenta: 'storm', golpe: 'quake', vision: 'eye', espada: 'sword', carrera: 'dash', carga: 'lance', bumeran: 'boomerang', gancho: 'hook', baston: 'staff', guitarra: 'guitar', grito: 'sound', orbital: 'satellite', rata: 'rat', pato: 'duck', lavarropas: 'washer', vinilo: 'disc', iman: 'magnet', agujero: 'hole', gas: 'gas', abejas: 'hive', saltarina: 'bmine', gnomo: 'gnome', rafaga: 'kivolley', rayoperf: 'beam', meditar: 'lotus', flecha: 'arrow', lluvia: 'arrows', dobles: 'pistols', luzmuro: 'lightwall', punoluz: 'lightfist', tridente: 'trident', ola: 'wave', latigo: 'whip', risa: 'laugh', ramo: 'bouquet', redoble: 'drum', platillo: 'cymbal', puno: 'fist', patada: 'boot', cuchillo: 'knife', bate: 'bat', hacha: 'axe', motosierra: 'saw' };
+const ICON_OF = { carpincho: 'capy', pogo: 'guitar', murcielagos: 'bat', portales: 'portal', kiaura: 'energy', liga: 'star', plaga: 'burrow', drones: 'fighter', sandia: 'melon', frutillas: 'berry', coco: 'coco', mate: 'mate', piano: 'piano', gallina: 'hen', bombo: 'drum', saxo: 'sax', platillos: 'cymbal', llama: 'llama', espadon: 'sword', yelmo: 'helm', brazocanon: 'blaster', baba: 'gas', patarana: 'boot', aplauso: 'sound', deslizada: 'dash', micro: 'mic', bajohacha: 'axe', escudazo: 'shieldbash', vuelo: 'dash', lazo: 'whip', torbellino: 'quake', punoki: 'fist', termica: 'grenade', plasma: 'saber', vacio: 'sound', blaster: 'blaster', cosmica: 'quake', ballesta: 'arrow', rugido: 'sound', banana: 'banana', bendita: 'holy', burro: 'donkey', muchachos: 'flagAR', cohete: 'rocket', misil: 'missile', mortero: 'cluster', racimog: 'cluster', dinamita: 'dynamite', mina: 'mine', barril: 'barrel', roca: 'rock', termobarica: 'thermo', granada: 'grenade', mega: 'mega', pegajosa: 'sticky', incendiaria: 'incend', bombardero: 'plane', napalm: 'napalm', heli: 'heli', balistico: 'ballistic', artilleria: 'shells', aereo: 'bombs', escopeta: 'shotgun', rayo: 'beam', lanzallamas: 'flame', aliento: 'breath', martillo: 'hammer', teleport: 'tele', jetpack: 'jet', salto: 'leap', viga: 'girder', muro: 'wall', taladro: 'drill', madriguera: 'burrow', onda: 'energy', esfera: 'sphere', escudo: 'shield', enjambre: 'swarm', repulsor: 'repulsor', relampago: 'bolt', tormenta: 'storm', golpe: 'quake', vision: 'eye', espada: 'sword', carrera: 'dash', carga: 'lance', bumeran: 'boomerang', gancho: 'hook', cuerda: 'hook', bungee: 'leap', baston: 'staff', guitarra: 'guitar', grito: 'sound', orbital: 'satellite', rata: 'rat', pato: 'duck', lavarropas: 'washer', vinilo: 'disc', iman: 'magnet', agujero: 'hole', gas: 'gas', abejas: 'hive', saltarina: 'bmine', gnomo: 'gnome', rafaga: 'kivolley', rayoperf: 'beam', meditar: 'lotus', flecha: 'arrow', lluvia: 'arrows', dobles: 'pistols', luzmuro: 'lightwall', punoluz: 'lightfist', tridente: 'trident', ola: 'wave', latigo: 'whip', risa: 'laugh', ramo: 'bouquet', redoble: 'drum', platillo: 'cymbal', puno: 'fist', patada: 'boot', cuchillo: 'knife', bate: 'bat', hacha: 'axe', motosierra: 'saw' };
 function drawIcon(c, k) {
   const Lc = '#e6ded2', Dc = '#8d877d', Ac = '#e8552a', Yc = '#d4a017', Bc = '#8fd0ff';
   const ln = (pts, w, col) => { c.strokeStyle = col || Lc; c.lineWidth = w; c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.stroke(); };
@@ -3549,14 +3612,27 @@ function drawAim(u) {
   ctx.lineCap = 'butt';
   if (g.charge) { ctx.globalCompositeOperation = 'lighter'; glow(cx, cy, 50, 'rgba(255,180,80,.8)', .25 + u.pow * .4); ctx.globalCompositeOperation = 'source-over'; }
 }
+const walkSeen = new WeakMap();
+function drawRope(u) {
+  const R = u.rope, hx = u.x + u.face * 4, hy = u.y - CY, d = Math.hypot(hx - R.x, hy - R.y);
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.strokeStyle = R.bungee ? '#e0559a' : '#d8c9a3'; ctx.lineWidth = R.bungee ? 2.6 : 1.8;
+  ctx.beginPath(); ctx.moveTo(R.x, R.y);
+  if (R.bungee && d < R.rest) ctx.quadraticCurveTo((R.x + hx) / 2, Math.max(R.y, hy) + (R.rest - d) * .5, hx, hy); else ctx.lineTo(hx, hy);
+  ctx.stroke(); ctx.fillStyle = R.bungee ? '#8a2f5c' : '#9aa0aa'; ctx.beginPath(); ctx.arc(R.x, R.y, 3, 0, 7); ctx.fill(); ctx.restore();
+}
 function drawUnit(u) {
+  if (u.rope) drawRope(u);
   const T = g.teams[u.team], act = u === g.cur && (g.phase === 'aim' || g.phase === 'retreat');
   ctx.save(); ctx.translate(u.x, u.y); ctx.scale(US, US);
   const A = CLASSES[u.cls].a;
   if (act) { ctx.globalCompositeOperation = 'lighter'; glow(0, -22, 32, A && A.aura ? A.aura : T.color, A && A.aura ? .45 + .2 * Math.sin(g.time * 9) : .16); ctx.globalCompositeOperation = 'source-over'; }
   if (u.rot) { ctx.translate(0, -20); ctx.rotate(u.rot); ctx.translate(0, 20); }
   if (u.bflip != null && u.air) { const k = clamp((g.time - u.bflip) / .62, 0, 1); ctx.translate(0, -20); ctx.rotate(-u.face * 6.283 * k * k * (3 - 2 * k)); ctx.translate(0, 20); }
-  const moving = act && !u.air && (hold.l || hold.r || keys.ArrowLeft || keys.ArrowRight);
+  // camina si sus pasos avanzaron hace poco (así la animación se ve igual en todos los dispositivos)
+  let ws = walkSeen.get(u); const nowS = performance.now() / 1000;
+  if (!ws) walkSeen.set(u, ws = { d: u.walkD || 0, t: -9 }); else if (ws.d !== (u.walkD || 0)) { ws.d = u.walkD || 0; ws.t = nowS; }
+  const moving = !u.air && u.alive && nowS - ws.t < (NET.role === 'guest' ? .2 : .12);
   let pose = 'idle', frame = Math.floor((g.time + u.blink) * 1.6) % 4;
   if (u.air && !u.rot) { if (u.bflip != null || (u.vy > -90 && u.vy < 150)) { pose = 'jump'; frame = 1; } else if (u.vy < 0) { pose = 'jump'; frame = 0; } else { pose = 'fall'; frame = Math.floor(g.time * 3.5) % 2; } }
   else if (u.air) { pose = 'fall'; frame = 0; }
@@ -3835,7 +3911,7 @@ function updateHud() {
   $('pm').classList.toggle('dim', !(human && usesPow(T.sel)));
   if (g.cur) { const pc = Math.round(g.cur.pow * 100); setTxt('pmtxt', pc + '%'); const h = pc + '%'; if (hudCache.pmh !== h) { hudCache.pmh = h; $('pmfill').style.height = h; $('pm').setAttribute('aria-valuenow', pc); } }
   $('bf').classList.toggle('down', !!g.charge);
-  setTxt('bj', T && T.sel === 'viga' && human ? 'Girar' : g.cur && g.cur.jet > 0 ? 'Impulso' : 'Salto');
+  setTxt('bj', g.cur && g.cur.rope ? 'Subir' : T && T.sel === 'viga' && human ? 'Girar' : g.cur && g.cur.jet > 0 ? 'Impulso' : 'Salto'); { const rp = !!(g.cur && g.cur.rope); if ($('bdn').hidden === rp) $('bdn').hidden = !rp; }
 }
 function updateWeaponBtn() {
   if (!g || !g.cur) return;
@@ -3890,6 +3966,12 @@ function cycleWeapon(dir) {
 }
 function myLlama() { if (!g || g.phase !== 'fly' || g.mode === 'demo') return null; const p = g.proj.find(q => (q.k === 'llama' || (WEAPONS[q.k].act2 && q.magT == null)) && !q.dead && q.owner); return p && !g.teams[p.owner.team].ai && netMine(p.owner.team) ? p : null; }
 function llamaAct(remoteTeam) {
+  if (g && g.cur && g.cur.rope && (g.phase === 'aim' || g.phase === 'retreat')) {
+    const ti = g.cur.team;
+    if (remoteTeam == null) { if (g.teams[ti].ai || !netMine(ti)) return false; if (NET.role === 'guest' && g.mode === 'net') { netSend({ t: 'act' }); return true; } }
+    else if (remoteTeam !== ti) return false;
+    ropeRelease(g.cur); return true;
+  }
   if (!g || g.phase !== 'fly') return false;
   const p = g.proj.find(q => (q.k === 'llama' ? !q.fly : WEAPONS[q.k].act2 && q.magT == null) && !q.dead && q.owner);
   if (!p) return false;
@@ -4182,7 +4264,7 @@ function jumpRelease() {
   JT.last = performance.now();
   JT.tap = setTimeout(() => { JT.tap = 0; if (humanMove()) jumpKind(g.cur, 'fwd'); }, 200);
 }
-holdBtn('bj', 'j', jumpPress);
+holdBtn('bj', 'j', jumpPress); holdBtn('bdn', 'dn');
 $('bj').addEventListener('pointerup', jumpRelease); $('bj').addEventListener('pointercancel', jumpRelease);
 function startCharge() {
   if (!humanAim() || g.charge) return;
@@ -4277,7 +4359,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') $('mapbtn').click();
 });
 addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space') releaseCharge(); if (e.code === 'Enter' || e.code === 'KeyJ') jumpRelease(); });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; hold.l = hold.r = hold.j = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; hold.l = hold.r = hold.j = hold.dn = false; });
 
 /* ---------------- Multijugador en línea ----------------
    El anfitrión simula la partida completa y manda el estado ~20 veces por segundo.
@@ -4288,7 +4370,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '42';
+const BUILD = '43';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
@@ -4398,16 +4480,16 @@ function netUnpack(c, m) {
 function netSend(m) { if (NET.role === 'guest' && NET.host && NET.host.open) netSendC(NET.host, m); }
 function netBroadcast(m) { const s = JSON.stringify(m); for (const c of NET.conns) if (c.open) netSendC(c, s); }
 // --- anfitrión: controles del jugador remoto durante su turno
-const REMOTE_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Enter'];
+const REMOTE_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter'];
 let netSaved = null;
 function netHostPre() {
   if (NET.role !== 'host' || !g || g.mode !== 'net' || !g.cur) return;
   const T = g.teams[g.cur.team]; if (T.ai || NET.mine.includes(g.cur.team)) { NET.remote = null; return; }
   const r = NET.remote && NET.remote.team === g.cur.team ? NET.remote : { i: {} };
-  netSaved = { l: hold.l, r: hold.r, j: hold.j, k: REMOTE_KEYS.map(k => keys[k]) };
-  hold.l = !!r.i.l; hold.r = !!r.i.r; hold.j = !!r.i.j; REMOTE_KEYS.forEach(k => { keys[k] = !!r.i[k]; });
+  netSaved = { l: hold.l, r: hold.r, j: hold.j, dn: hold.dn, k: REMOTE_KEYS.map(k => keys[k]) };
+  hold.l = !!r.i.l; hold.r = !!r.i.r; hold.j = !!r.i.j; hold.dn = !!r.i.dn; REMOTE_KEYS.forEach(k => { keys[k] = !!r.i[k]; });
 }
-function netHostPost() { if (!netSaved) return; hold.l = netSaved.l; hold.r = netSaved.r; hold.j = netSaved.j; REMOTE_KEYS.forEach((k, i) => { keys[k] = netSaved.k[i]; }); netSaved = null; }
+function netHostPost() { if (!netSaved) return; hold.l = netSaved.l; hold.r = netSaved.r; hold.j = netSaved.j; hold.dn = netSaved.dn; REMOTE_KEYS.forEach((k, i) => { keys[k] = netSaved.k[i]; }); netSaved = null; }
 function netHostSend() {
   if (NET.role !== 'host' || !g || g.mode !== 'net') return;
   const now = performance.now(); if (now - NET.lastSend < 50) return; NET.lastSend = now;
@@ -4443,7 +4525,7 @@ function netOnHostMsg(c, m) {
   if (!g || g.mode !== 'net' || !g.cur) return;
   const ti = g.cur.team; if (!(c.teams || []).includes(ti)) return;
   const u = g.cur, T = g.teams[ti];
-  if (m.t === 'in') { NET.remote = { team: ti, i: m.i, at: performance.now() }; if (g.phase === 'aim') { if (m.a) { u.face = m.a.face; u.elev = m.a.elev; u.pow = m.a.pow; u.tgt = m.a.tgt; } if (m.sel && avail(T, u, m.sel)) T.sel = m.sel; if (m.fuse) T.fuse = m.fuse; if (m.cf != null) T.cfuse = m.cf; } }
+  if (m.t === 'in') { NET.remote = { team: ti, i: m.i, at: performance.now() }; if (g.phase === 'aim') { if (m.a) { if (!(m.i && (m.i.l || m.i.r || m.i.ArrowLeft || m.i.ArrowRight))) u.face = m.a.face; u.elev = m.a.elev; u.pow = m.a.pow; u.tgt = m.a.tgt; } if (m.sel && avail(T, u, m.sel)) T.sel = m.sel; if (m.fuse) T.fuse = m.fuse; if (m.cf != null) T.cfuse = m.cf; } }
   else if (m.t === 'fire' && g.phase === 'aim') { Object.assign(u, { face: m.a.face, elev: m.a.elev, pow: m.a.pow, tgt: m.a.tgt }); if (avail(T, u, m.sel)) T.sel = m.sel; T.fuse = m.fuse || T.fuse; if (m.cf != null) T.cfuse = m.cf; _fire(); }
   else if (m.t === 'jump' && (g.phase === 'aim' || g.phase === 'retreat')) _jumpKind(u, m.k);
   else if (m.t === 'act') llamaAct(ti);
@@ -4473,12 +4555,13 @@ function guestTick(dt) {
   for (const t of g.texts) t.y -= 22 * dt;
   const u = g.cur, mine = u && netMine(u.team) && !g.teams[u.team].ai;
   if (mine && g.phase === 'aim' && !paused) {
-    if (!(u.jet > 0)) { if (keys.ArrowUp) u.elev = Math.min(1.55, u.elev + 1.2 * dt); if (keys.ArrowDown) u.elev = Math.max(-1.55, u.elev - 1.2 * dt); }
+    if (!(u.jet > 0) && !u.rope) { if (keys.ArrowUp) u.elev = Math.min(1.55, u.elev + 1.2 * dt); if (keys.ArrowDown) u.elev = Math.max(-1.55, u.elev - 1.2 * dt); }
     if (keys.KeyX) u.pow = Math.min(1, u.pow + .6 * dt); if (keys.KeyZ) u.pow = Math.max(.05, u.pow - .6 * dt);
     if (g.charge && g.charge.pw) { g.charge.t += dt; u.pow = Math.min(1, .05 + g.charge.t / 1.5); if (Math.floor(g.charge.t * 12) !== g.charge.b) { g.charge.b = Math.floor(g.charge.t * 12); sfx.charge(u.pow); } }
   }
   if (mine && (g.phase === 'aim' || g.phase === 'retreat' || g.phase === 'fly')) {
-    guestInT += dt; if (guestInT > .05) { guestInT = 0; const T = g.teams[u.team]; netSend({ t: 'in', i: { ch: !!g.charge, l: hold.l, r: hold.r, j: hold.j, ArrowLeft: keys.ArrowLeft, ArrowRight: keys.ArrowRight, ArrowUp: keys.ArrowUp, Enter: keys.Enter }, a: { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt }, sel: T.sel, fuse: T.fuse, cf: T.cfuse }); }
+    if (g.phase !== 'fly' && !(u.jet > 0) && !u.air) { if (hold.l || keys.ArrowLeft) u.face = -1; else if (hold.r || keys.ArrowRight) u.face = 1; }
+    guestInT += dt; if (guestInT > .05) { guestInT = 0; const T = g.teams[u.team]; netSend({ t: 'in', i: { ch: !!g.charge, l: hold.l, r: hold.r, j: hold.j, dn: hold.dn, ArrowLeft: keys.ArrowLeft, ArrowRight: keys.ArrowRight, ArrowUp: keys.ArrowUp, ArrowDown: keys.ArrowDown, Enter: keys.Enter }, a: { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt }, sel: T.sel, fuse: T.fuse, cf: T.cfuse }); }
   }
   if (g.phase === 'over') { g.overT = (g.overT || 0) + dt; if (g.overT > 5.4 && !NET.shownEnd) { NET.shownEnd = true; showEnd(); } }
   if (NET.lastRecv && performance.now() - NET.lastRecv > 8000 && !netRe) { NET.lastRecv = 0; netReconnect(); }
