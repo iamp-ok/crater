@@ -353,6 +353,7 @@ select option{background:#1a1d24;color:#fff}
 <section id="pause" class="ov" hidden>
   <div class="box">
     <h2>Pausa</h2>
+    <p id="p-who" class="sub" hidden></p>
     <div class="btns">
       <button class="big main" id="p-go">Continuar</button>
       <button class="big" id="p-skip">Pasar turno</button>
@@ -3920,11 +3921,11 @@ $('picker').addEventListener('click', e => {
 });
 $('picker').addEventListener('pointerover', e => { const b = e.target.closest('[data-w]'), wi = $('winfo'); if (!b || !wi) return; const w = WEAPONS[b.dataset.w]; wi.innerHTML = icoImg(b.dataset.w) + `<span><b>${esc(w.n)}</b> · ${esc(w.info)}</span>`; });
 $('mapbtn').addEventListener('click', () => { mapView = !mapView; $('mapbtn').classList.toggle('on', mapView); });
-$('pausebtn').addEventListener('click', () => { if (g && g.mode === 'net') { banner('En línea no se puede pausar', '#d4a017'); return; } paused = true; show('pause'); });
-$('p-go').addEventListener('click', () => { paused = false; show(null); });
+$('pausebtn').addEventListener('click', () => { if (g && g.mode === 'net') { netRequestPause(true); return; } paused = true; $('p-who').hidden = true; for (const id of ['p-skip', 'p-retry']) $(id).hidden = false; $('p-menu').textContent = 'Salir al menú'; show('pause'); });
+$('p-go').addEventListener('click', () => { if (g && g.mode === 'net') { netRequestPause(false); return; } paused = false; show(null); });
 $('p-skip').addEventListener('click', () => { paused = false; show(null); if (g.phase === 'aim' && !g.teams[g.cur.team].ai) endTurn(); });
 $('p-retry').addEventListener('click', () => { show(null); restart(); });
-$('p-menu').addEventListener('click', toMenu);
+$('p-menu').addEventListener('click', () => { if (NET.role) netLeave(); paused = false; toMenu(); });
 $('p-snd').addEventListener('click', () => { muted = !muted; $('p-snd').textContent = 'Sonido: ' + (muted ? 'no' : 'sí'); });
 $('m-camp').addEventListener('click', () => { unlockAudio(); renderLevels(); });
 $('m-custom').addEventListener('click', () => { unlockAudio(); renderCustom(); });
@@ -4108,6 +4109,7 @@ function netOnHostMsg(c, m) {
   }
   if (m.t === 'hello') { const first = !c.team; c.team = m.team; c.pname = String(m.pname || m.team.name).slice(0, 16); c.ready = false; if (first) { c.send({ t: 'chatlog', l: NET.chat.slice(-40) }); netChatAdd({ sys: 1, m: c.pname + ' (' + m.team.name + ') entró a la sala' }, true); } netLobbyUpdate(); return; }
   if (m.t === 'ready') { c.ready = !!m.v; netLobbyUpdate(); return; }
+  if (m.t === 'pause') { if (g && g.mode === 'net') netApplyPause(!!m.v, c.pname || 'Un jugador', true); return; }
   if (m.t === 'chat') { if (c.team && typeof m.m === 'string' && m.m.trim()) netChatAdd({ n: c.pname, c: c.team.color, m: m.m.slice(0, 200) }, true); return; }
   if (!g || g.mode !== 'net' || !g.cur) return;
   const ti = g.cur.team; if (!(c.teams || []).includes(ti)) return;
@@ -4121,6 +4123,7 @@ function netOnGuestMsg(m) {
   if (m.t === 'lobby') { NET.players = m.players; netLobbyRender(); return; }
   if (m.t === 'chat') { netChatAdd(m.e); return; }
   if (m.t === 'room') { netToRoom(false); return; }
+  if (m.t === 'pause') { if (g && g.mode === 'net') netApplyPause(!!m.v, m.by, false); return; }
   if (m.t === 'chatlog') { NET.chat = m.l || []; netChatRender(); return; }
   if (m.t === 'start') { NET.mine = m.mine; NET.shownEnd = false; NET.lastRecv = performance.now(); launch(m.cfg); if (m.terr && m.terr.length) netReplay(m.terr); return; }
   if (m.t === 's' && g && g.mode === 'net') { NET.lastRecv = performance.now(); netReplay(m.e || []); snapApply(m.s); }
@@ -4193,8 +4196,16 @@ function netDrop(c) {
   else { if (c.team) netChatAdd({ sys: 1, m: c.pname + ' salió de la sala' }, true); netLobbyUpdate(); }
 }
 function netToRoom(host) {
+  paused = false;
   if (host) { if (NET.role !== 'host') return; for (const c of NET.conns) c.ready = false; netBroadcast({ t: 'room' }); }
   NET.ready = false; NET.shownEnd = false; NET.lastRecv = 0; stopCustom(); setPlaying(false); startDemo(); renderOnline(); if (host) netLobbyUpdate();
+}
+function netRequestPause(v) { if (NET.role === 'host') netApplyPause(v, netPName(), true); else netSend({ t: 'pause', v }); }
+function netApplyPause(v, by, bcast) {
+  if (bcast && NET.role === 'host') netBroadcast({ t: 'pause', v, by });
+  paused = v; g.charge = null;
+  if (v) { $('p-who').hidden = false; $('p-who').textContent = 'Pausa pedida por ' + by + '. Cualquiera puede continuar.'; for (const id of ['p-skip', 'p-retry']) $(id).hidden = true; $('p-menu').textContent = NET.role === 'host' ? 'Salir (cierra la sala para todos)' : 'Salir de la partida'; show('pause'); }
+  else { show(null); _banner('Partida reanudada por ' + by, '#9fbf5a'); }
 }
 function netLost(msg) { const inGame = g && g.mode === 'net', code = NET.code; netLeave(); if (code) $('on-code').value = code; if (inGame) { setPlaying(false); startDemo(); } renderOnline(); netMsg(msg); }
 function netLeave() { try { for (const c of NET.conns) c.close(); if (NET.host) NET.host.close(); } catch (e) {} try { NET.peer && NET.peer.destroy(); } catch (e) {} Object.assign(NET, { bots: [], chat: [], ready: false, role: null, peer: null, conns: [], host: null, players: [], mine: [], ev: [], remote: null, code: '' }); }
@@ -4239,6 +4250,7 @@ function frame(now) {
   if (g) {
     if (NET.role === 'guest' && g.mode === 'net') guestTick(dt);
     else if (!paused) { acc += dt; while (acc >= 1 / 60) { netHostPre(); update(1 / 60); netHostPost(); acc -= 1 / 60; } netHostSend(); }
+    else if (NET.role === 'host' && g.mode === 'net') netHostSend();
     render(paused ? 0 : dt); updateHud();
   }
   requestAnimationFrame(frame);
