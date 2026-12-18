@@ -472,7 +472,7 @@ const WEAPONS = {
   pegajosa:    { c: 'Granadas', n: 'Pegajosa', type: 'proj', pow: 1, fuse: 1, sticky: 1, r: 52, d: 55, ammo: 3, info: 'Se pega a lo primero que toca.' },
   incendiaria: { c: 'Granadas', n: 'Incendiaria', type: 'proj', pow: 1, fuse: 1, bounce: .5, fire: 14, r: 32, d: 22, ammo: 3, info: 'Esparce fuego que quema unos segundos.' },
   racimog:     { c: 'Granadas', n: 'Granada de racimo', type: 'proj', pow: 1, fuse: 1, bounce: .55, cluster: 6, r: 32, d: 28, ammo: 3, info: 'Al estallar se parte en 6 bombas.' },
-  banana:      { c: 'Granadas', n: 'Bomba banana', type: 'proj', pow: 1, fuse: 1, contactOpt: 1, bounce: .62, cluster: 5, clusterK: 'bananita', r: 46, d: 40, ammo: 1, info: 'Explota al impactar (o con el tiempo que elijas) y suelta 5 mini bananas que estallan al tocar algo.' },
+  banana:      { c: 'Granadas', n: 'Bomba banana', type: 'proj', pow: 1, fuse: 1, contactOpt: 1, bounce: .62, cluster: 5, clusterK: 'bananita', r: 54, d: 52, ammo: 1, info: 'Explota al impactar (o con el tiempo que elijas) y suelta 5 mini bananas que estallan al tocar algo.' },
   bendita:     { c: 'Granadas', n: 'Bomba bendita', type: 'proj', pow: 1, fuse: 1, fuseFix: 3, bounce: .35, holy: 1, r: 165, d: 100, ammo: 1, info: 'A los 3 s se detiene, un coro canta ¡aleluya! durante 2 s y llega una explosión enorme.' },
   bombardero:  { c: 'Ataques aéreos', n: 'Bombardero', type: 'plane', tgt: 1, count: 8, bomb: 'bomba', ammo: 1, info: 'Un avión cruza el cielo y suelta 8 bombas sobre el objetivo.' },
   napalm:      { c: 'Ataques aéreos', n: 'Napalm', type: 'plane', tgt: 1, count: 6, bomb: 'napalmb', ammo: 1, info: 'Un avión cubre la zona de fuego.' },
@@ -597,7 +597,7 @@ const WEAPONS = {
   liga:        { squad: 1, n: 'Vuelo estelar', type: 'squad', d: 24, ammo: 1, info: 'Los héroes cruzan el cielo como cometas y se lanzan en picada sobre cada rival.' },
   plaga:       { squad: 1, n: 'Plaga', type: 'squad', d: 22, ammo: 1, info: 'Tiembla el suelo y salen gusanos gigantes debajo de cada rival.' },
   drones:      { squad: 1, n: 'Escuadrilla estelar', type: 'squad', d: 26, ammo: 1, info: 'Naves de combate cruzan el cielo y disparan su cañón láser sobre cada rival.' },
-  bananita:    { hidden: 1, fuse: 1, contact: 1, bounce: .5, r: 36, d: 28 },
+  bananita:    { hidden: 1, fuse: 1, contact: 1, bounce: .5, r: 40, d: 34 },
   tajada:      { hidden: 1, fuse: 1, bounce: .35, r: 32, d: 24 },
   frutilla:    { hidden: 1, fuse: 1, bounce: .5, r: 24, d: 16 },
   huevo:       { hidden: 1, fuse: 1, bounce: .2, r: 30, d: 22 },
@@ -968,6 +968,8 @@ const sfx = {
   tick: () => tone(1100, 1000, .05, 'triangle', .06),
   beep: () => tone(1600, 1500, .08, 'square', .05),
   bounce: () => tone(260 * rv(), 180, .07, 'triangle', .08),
+  // "dooooing": resorte que vibra y se apaga
+  doing: () => { const b = 330 * rv(); for (let i = 0; i < 9; i++) setTimeout(() => { const k = 1 - i / 11, f = b * (1.5 - i * .05) * (i % 2 ? .82 : 1.18); tone(f, f * (i % 2 ? 1.25 : .8), .07, 'triangle', .09 * k); }, i * 55); tone(b * 2, b * .6, .55, 'sine', .05); },
   splash: () => { noiseHit('highpass', 800, 3000, .5, .3); noiseHit('lowpass', 900, 150, .5, .35); tone(300, 80, .25, 'sine', .15); },
   jump: () => tone(260 * rv(), 520, .14, 'sine', .07),
   thud: () => { tone(140 * rv(), 40, .2, 'sine', .35); noiseHit('lowpass', 800, 100, .18, .35); },
@@ -1948,7 +1950,9 @@ function impact(p, x, y) {
   p.dead = true;
   const w = WEAPONS[p.k], dm = p.dm || 1, rm = p.rm || 1;
   explode(x, y, w.r * rm, w.d * dm, { fire: w.fire, fd: p.fd });
-  if (w.cluster) for (let i = 0; i < w.cluster; i++) g.proj.push({ k: w.clusterK || 'mini', x, y: y - 6, vx: (g.rng() * 2 - 1) * 180, vy: -180 - g.rng() * 180, t: 0, owner: null, fuse: w.clusterK ? (WEAPONS[w.clusterK].contact ? 8 : 1.2 + g.rng() * 1.3) : 0, contact: w.clusterK && WEAPONS[w.clusterK].contact ? 1 : 0, dm, rm });
+  // las mini bananas salen disparadas para cualquier lado
+  if (w.cluster && w.clusterK === 'bananita') { sfx.doing(); for (let i = 0; i < w.cluster; i++) { const a = g.rng() * 6.283, sp = 240 + g.rng() * 320; g.proj.push({ k: 'bananita', x, y: y - 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 140, t: 0, owner: null, fuse: 8, contact: 1, dm, rm, nc: .08 }); } }
+  else if (w.cluster) for (let i = 0; i < w.cluster; i++) g.proj.push({ k: w.clusterK || 'mini', x, y: y - 6, vx: (g.rng() * 2 - 1) * 180, vy: -180 - g.rng() * 180, t: 0, owner: null, fuse: w.clusterK ? (WEAPONS[w.clusterK].contact ? 8 : 1.2 + g.rng() * 1.3) : 0, contact: w.clusterK && WEAPONS[w.clusterK].contact ? 1 : 0, dm, rm });
   if (w.shrap) for (let i = 0; i < w.shrap; i++) { const a = -Math.PI * (.05 + g.rng() * .9), sp = 420 + g.rng() * 260; g.proj.push({ k: 'esquirla', x, y: y - 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, owner: null, dm, rm }); }
   if (w.bees) sfx.buzz();
   if (p.k === 'nota') inst('sax', [293.7, 349.2, 392, 440, 523.3][g.rng() * 5 | 0], .22, .1);
@@ -2059,7 +2063,8 @@ function updBoom(p, dt) {
   if (Math.random() < .5) P(p.x, p.y, 0, 0, .25, 1.5, '#d8dbe2', 'spark');
 }
 function bounceSnd(k) {
-  if (k === 'roca') sfx.thud();
+  if (k === 'banana') sfx.doing();
+  else if (k === 'roca') sfx.thud();
   else if (k === 'barril' || k === 'lavarropas') sfx.clunk();
   else if (k === 'gnomo') { tone(2100 * rv(), 2000, .12, 'sine', .06); tone(3300, 3200, .08, 'sine', .03); }
   else if (k === 'patito') sfx.quack();
@@ -4384,7 +4389,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '47';
+const BUILD = '48';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
