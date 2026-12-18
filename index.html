@@ -158,7 +158,15 @@ h3{font-size:20px;margin:18px 0 8px;text-align:left;text-transform:uppercase;let
 .lv.done{border-color:rgba(159,191,90,.6)}
 .onjoin{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}.onjoin input{width:150px;height:48px;font:800 24px/1 inherit;text-align:center;letter-spacing:.2em;text-transform:uppercase;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:inherit}
 .oncode{display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px 0 10px}.oncode b{font-size:52px;letter-spacing:.25em;color:var(--acc2);line-height:1}.oncode small{opacity:.7}
-.onp{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,.05);margin:4px 0;border-left:5px solid var(--c)}.onp b{color:var(--c)}.onp small{opacity:.6;margin-left:auto}
+.onroom{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;align-items:start}@media (max-width:760px){.onroom{grid-template-columns:1fr}}
+.onchat{display:flex;flex-direction:column}#on-chatlog{text-align:left;height:230px;overflow-y:auto;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:15px;line-height:1.35;display:flex;flex-direction:column;gap:3px}
+#on-chatlog p{margin:0;word-wrap:break-word}#on-chatlog p b{color:var(--c)}#on-chatlog p.sys{opacity:.6;font-style:italic;font-size:13px}
+#on-chatform{display:flex;gap:6px;margin-top:6px}#on-chatform input{flex:1;min-width:0;font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff}#on-chatform .big{min-width:0;padding:0 14px}
+.onp .st{margin-left:auto;font-size:13px;font-weight:700;padding:2px 8px;border-radius:10px;background:rgba(255,255,255,.08);opacity:.85}.onp .st.ok{background:#3f7d3a;color:#fff;opacity:1}
+#on-ready.on{background:#3f7d3a;border-color:#3f7d3a}
+.onbots{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.onbots select{flex:1;min-width:120px}.onp .x{margin-left:8px;width:30px;height:30px;border-radius:6px;background:rgba(255,255,255,.08)}
+#on-go:disabled{opacity:.45;filter:grayscale(.6);cursor:not-allowed}
+.onp{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,.05);margin:4px 0;border-left:5px solid var(--c)}.onp b{color:var(--c)}.onp small{opacity:.6}
 .pers{display:grid;gap:8px}.prow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;text-align:left;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:8px 10px}.prow>b{min-width:190px;font-weight:700}.prow small{opacity:.65;flex:1;min-width:140px}.prow select{width:auto;flex:none}.prow button,.prow select{height:34px;padding:0 12px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:inherit;font:inherit;font-size:14px}.prow input[type=file]{display:none}
 .lv{align-items:center;justify-items:center;text-align:center;min-height:0}.lv.cur{border:2px solid var(--acc2);background:rgba(212,160,23,.18);box-shadow:0 0 14px rgba(212,160,23,.35)}.lv.far{opacity:.35}
 #rankbox{margin:4px 0 10px}.rkcur{display:flex;gap:14px;align-items:center;text-align:left}.rkcur small{display:block;opacity:.6;font-size:13px}.rkcur b{display:block;font-size:28px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;line-height:1.1}.rkcur span{font-size:14px;opacity:.8}
@@ -273,7 +281,12 @@ select option{background:#1a1d24;color:#fff}
     </div>
     <div id="on-room" hidden>
       <div class="oncode">Sala <b id="on-roomcode"></b><small>Pasales este código a tus amigos para que se unan.</small></div>
-      <h3>Jugadores</h3><div id="on-players"></div>
+      <div class="onroom">
+        <div class="oncol"><h3>Jugadores</h3><div id="on-players"></div><p id="on-hint" class="sub"></p>
+      <div id="on-botrow" class="onbots"><select id="on-botteam"></select><select id="on-botai"><option value="facil">IA fácil</option><option value="normal" selected>IA normal</option><option value="dificil">IA difícil</option><option value="experta">IA experta</option></select><button class="big" id="on-addbot">+ Agregar equipo de la IA</button></div>
+          <div class="btns" id="on-readyrow"><button class="big main" id="on-ready">Estoy listo</button></div></div>
+        <div class="oncol onchat"><h3>Chat</h3><div id="on-chatlog" aria-live="polite"></div><form id="on-chatform"><input id="on-chatin" maxlength="200" placeholder="Escribí un mensaje…" autocomplete="off"><button class="big" type="submit">Enviar</button></form></div>
+      </div>
       <div id="on-hostopts"><h3>Reglas</h3><div class="grid2" id="on-rules"></div>
         <div class="btns" style="margin-top:12px"><button class="big main" id="on-go">Empezar partida</button></div></div>
       <p id="on-wait" class="sub" hidden>Esperando a que el anfitrión empiece la partida…</p>
@@ -3602,7 +3615,7 @@ function showEnd() {
     $('e-next').hidden = false; $('e-next').textContent = top ? 'Defender el rango' : 'Siguiente combate'; $('e-retry').hidden = true;
   } else if (g.mode === 'net') {
     $('end-t').textContent = g.winner >= 0 ? `Gana ${g.teams[g.winner].name}` : 'Empate'; if (g.winner >= 0) $('end-t').style.color = g.teams[g.winner].color;
-    $('end-s').textContent = NET.role === 'host' ? 'Podés armar la revancha con los mismos jugadores.' : 'Esperando a que el anfitrión arme la revancha…'; $('e-next').hidden = true; $('e-retry').hidden = NET.role !== 'host'; $('e-retry').textContent = 'Revancha';
+    $('end-s').textContent = NET.role === 'host' ? 'Podés armar la revancha con los mismos jugadores.' : 'Esperando a que el anfitrión arme la revancha o vuelva a la sala…'; $('e-next').hidden = NET.role !== 'host'; $('e-next').textContent = 'Volver a la sala'; $('e-retry').hidden = NET.role !== 'host'; $('e-retry').textContent = 'Revancha';
   } else {
     $('end-t').textContent = g.winner >= 0 ? `Gana ${g.teams[g.winner].name}` : 'Empate';
     if (g.winner >= 0) $('end-t').style.color = g.teams[g.winner].color;
@@ -3818,7 +3831,7 @@ $('m-help').addEventListener('click', () => show('help'));
 $('help-back').addEventListener('click', () => show('menu'));
 $('lv-back').addEventListener('click', () => show('menu'));
 
-$('e-next').addEventListener('click', () => { if (g && g.mode === 'camp') startCamp(save.rank); else startCamp(curLevel + 1); });
+$('e-next').addEventListener('click', () => { if (g && g.mode === 'net') { netToRoom(true); return; } if (g && g.mode === 'camp') startCamp(save.rank); else startCamp(curLevel + 1); });
 $('e-retry').addEventListener('click', restart);
 $('e-menu').addEventListener('click', () => { if (NET.role) netLeave(); toMenu(); });
 addEventListener('keydown', e => {
@@ -3843,7 +3856,7 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; hold.l =
    Los invitados dibujan ese estado, reproducen sonidos, partículas y cambios de terreno
    que manda el anfitrión, y en su turno envían sus controles. Conexión directa entre
    navegadores con PeerJS (WebRTC). Con ?net=local se usa BroadcastChannel para pruebas. */
-const NET = { role: null, code: '', peer: null, conns: [], host: null, players: [], mine: [], ev: [], remote: null, lastSend: 0, rules: { map: 'rand', time: '30', size: '4', hp: '100' }, myTeam: 0, shownEnd: false, lastRecv: 0 };
+const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null, conns: [], host: null, players: [], mine: [], ev: [], remote: null, lastSend: 0, rules: { map: 'rand', time: '30', size: '4', hp: '100' }, myTeam: 0, shownEnd: false, lastRecv: 0 };
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -3950,12 +3963,14 @@ function netHostPost() { if (!netSaved) return; hold.l = netSaved.l; hold.r = ne
 function netHostSend() {
   if (NET.role !== 'host' || !g || g.mode !== 'net') return;
   const now = performance.now(); if (now - NET.lastSend < 50) return; NET.lastSend = now;
-  for (const c of NET.conns) if (c.teams && c.seen && now - c.seen > 12000) { c.seen = 0; netDrop(c); }
+  for (const c of NET.conns) if (c.teams && c.seen && now - c.seen > 20000) { c.seen = 0; netDrop(c); }
   netBroadcast({ t: 's', s: snapEncode(), e: NET.ev }); NET.ev = [];
 }
 function netOnHostMsg(c, m) {
   c.seen = performance.now(); if (m.t === 'ping') return;
-  if (m.t === 'hello') { c.team = m.team; c.pname = m.team.name; netLobbyUpdate(); return; }
+  if (m.t === 'hello') { const first = !c.team; c.team = m.team; c.pname = m.team.name; c.ready = false; if (first) { c.send({ t: 'chatlog', l: NET.chat.slice(-40) }); netChatAdd({ sys: 1, m: m.team.name + ' entró a la sala' }, true); } netLobbyUpdate(); return; }
+  if (m.t === 'ready') { c.ready = !!m.v; netLobbyUpdate(); return; }
+  if (m.t === 'chat') { if (c.team && typeof m.m === 'string' && m.m.trim()) netChatAdd({ n: c.team.name, c: c.team.color, m: m.m.slice(0, 200) }, true); return; }
   if (!g || g.mode !== 'net' || !g.cur) return;
   const ti = g.cur.team; if (!(c.teams || []).includes(ti)) return;
   const u = g.cur, T = g.teams[ti];
@@ -3966,7 +3981,10 @@ function netOnHostMsg(c, m) {
 // --- invitado: dibuja el estado recibido y manda sus controles
 function netOnGuestMsg(m) {
   if (m.t === 'lobby') { NET.players = m.players; netLobbyRender(); return; }
-  if (m.t === 'start') { NET.mine = m.mine; NET.shownEnd = false; launch(m.cfg); return; }
+  if (m.t === 'chat') { netChatAdd(m.e); return; }
+  if (m.t === 'room') { netToRoom(false); return; }
+  if (m.t === 'chatlog') { NET.chat = m.l || []; netChatRender(); return; }
+  if (m.t === 'start') { NET.mine = m.mine; NET.shownEnd = false; NET.lastRecv = performance.now(); launch(m.cfg); return; }
   if (m.t === 's' && g && g.mode === 'net') { NET.lastRecv = performance.now(); netReplay(m.e || []); snapApply(m.s); }
 }
 let guestInT = 0;
@@ -3990,25 +4008,29 @@ function guestTick(dt) {
     guestInT += dt; if (guestInT > .05) { guestInT = 0; const T = g.teams[u.team]; netSend({ t: 'in', i: { l: hold.l, r: hold.r, j: hold.j, ArrowLeft: keys.ArrowLeft, ArrowRight: keys.ArrowRight, ArrowUp: keys.ArrowUp, Enter: keys.Enter }, a: { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt }, sel: T.sel, fuse: T.fuse }); }
   }
   if (g.phase === 'over') { g.overT = (g.overT || 0) + dt; if (g.overT > 1.6 && !NET.shownEnd) { NET.shownEnd = true; showEnd(); } }
-  NET.ping = (NET.ping || 0) + dt; if (NET.ping > 2) { NET.ping = 0; netSend({ t: 'ping' }); }
   if (NET.lastRecv && performance.now() - NET.lastRecv > 8000) { NET.lastRecv = 0; netLost('Se perdió la conexión con el anfitrión.'); }
 }
 // --- sala
 function netTeamDef() { const T = save.teams[NET.myTeam]; return { ...JSON.parse(JSON.stringify(T)), squad: squadOf(T) }; }
 function netLobbyUpdate() {
-  NET.players = [{ name: save.teams[NET.myTeam].name, color: save.teams[NET.myTeam].color, host: true }, ...NET.conns.filter(c => c.open && c.team).map(c => ({ name: c.team.name, color: c.team.color }))];
+  NET.players = [{ name: save.teams[NET.myTeam].name, color: save.teams[NET.myTeam].color, host: true, ready: true }, ...NET.conns.filter(c => c.open && c.team).map(c => ({ name: c.team.name, color: c.team.color, ready: !!c.ready })), ...NET.bots.map((b, i) => ({ name: save.teams[b.t].name, color: save.teams[b.t].color, bot: b.ai, bi: i }))];
   netLobbyRender(); netBroadcast({ t: 'lobby', players: NET.players });
 }
 function netLobbyRender() {
-  $('on-players').innerHTML = NET.players.map(p => `<div class="onp" style="--c:${p.color}"><b>${esc(p.name)}</b><small>${p.host ? 'anfitrión' : 'invitado'}</small></div>`).join('') || '<p class="sub">Conectando…</p>';
-  if (NET.role === 'host') $('on-go').disabled = NET.players.length < 2;
+  const AIN = { facil: 'IA fácil', normal: 'IA normal', dificil: 'IA difícil', experta: 'IA experta' };
+  $('on-players').innerHTML = NET.players.map(p => `<div class="onp" style="--c:${p.color}"><b>${esc(p.name)}</b><small>${p.host ? 'anfitrión' : p.bot ? AIN[p.bot] || 'IA' : 'invitado'}</small><span class="st ${p.ready || p.bot ? 'ok' : ''}">${p.ready || p.bot ? '✓ Listo' : 'Preparándose…'}</span>${p.bot && NET.role === 'host' ? `<button class="x" data-bi="${p.bi}" aria-label="Quitar">✕</button>` : ''}</div>`).join('') || '<p class="sub">Conectando…</p>';
+  const host = NET.role === 'host', few = NET.players.length < 2, notReady = NET.players.filter(p => !p.ready && !p.bot);
+  $('on-botrow').hidden = !host || NET.players.length >= 6;
+  $('on-readyrow').hidden = NET.role !== 'guest'; $('on-ready').classList.toggle('on', NET.ready); $('on-ready').textContent = NET.ready ? '✓ Listo (tocá para cancelar)' : 'Estoy listo';
+  $('on-hint').textContent = few ? (host ? 'Esperando jugadores. Pasales el código a tus amigos o agregá un equipo de la IA para empezar.' : 'Conectando con la sala…') : notReady.length ? 'Falta que estén listos: ' + notReady.map(p => p.name).join(', ') + '.' : host ? '¡Todos listos! Podés empezar la partida.' : 'Todos listos. Esperando a que el anfitrión empiece.';
+  if (host) { $('on-go').disabled = few || notReady.length > 0; $('on-botteam').innerHTML = save.teams.map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join(''); }
 }
 const ON_RULES = [['map', 'Mapa', RULES.find(r => r.k === 'map').o], ['time', 'Tiempo por turno', RULES.find(r => r.k === 'time').o], ['size', 'Integrantes por equipo', [['2', '2'], ['3', '3'], ['4', '4'], ['6', '6']]], ['hp', 'Vida inicial', RULES.find(r => r.k === 'hp').o]];
 function renderOnline() {
   $('on-teams').innerHTML = save.teams.map((t, i) => teamCard(i, i === NET.myTeam)).join(''); drawPreviewsIn($('on-teams'));
   $('on-rules').innerHTML = ON_RULES.map(([k, n, o]) => `<label class="fld">${n}<select data-r="${k}">${o.map(([v, l]) => `<option value="${v}" ${NET.rules[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`).join('');
-  $('on-start-step').hidden = !!NET.role; $('on-room').hidden = !NET.role; $('on-hostopts').hidden = NET.role !== 'host'; $('on-wait').hidden = NET.role !== 'guest';
-  $('on-roomcode').textContent = NET.code; netLobbyRender(); show('online');
+  $('on-start-step').hidden = !!NET.role; $('on-room').hidden = !NET.role; $('on-hostopts').hidden = NET.role !== 'host'; $('on-wait').hidden = true;
+  $('on-roomcode').textContent = NET.code; netLobbyRender(); netChatRender(); show('online');
 }
 function netCreate() {
   netLeave(); unlockAudio(); NET.role = 'host'; NET.code = Array.from({ length: 4 }, () => ROOM_CH[Math.random() * ROOM_CH.length | 0]).join(''); NET.conns = []; netMsg('Creando la sala…'); renderOnline();
@@ -4026,10 +4048,14 @@ function netJoin() {
 function netDrop(c) {
   if (!NET.conns.includes(c)) return; NET.conns = NET.conns.filter(x => x !== c); try { c.close(); } catch (e) {}
   if (g && g.mode === 'net') { for (const ti of c.teams || []) if (g.teams[ti]) { g.teams[ti].ai = true; g.teams[ti].err = 6; g.teams[ti].perr = .07; } _banner((c.team ? c.team.name : 'Un jugador') + ' se desconectó: lo maneja la IA', '#d4a017'); }
-  else netLobbyUpdate();
+  else { if (c.team) netChatAdd({ sys: 1, m: c.team.name + ' salió de la sala' }, true); netLobbyUpdate(); }
+}
+function netToRoom(host) {
+  if (host) { if (NET.role !== 'host') return; for (const c of NET.conns) c.ready = false; netBroadcast({ t: 'room' }); }
+  NET.ready = false; NET.shownEnd = false; NET.lastRecv = 0; stopCustom(); setPlaying(false); startDemo(); renderOnline(); if (host) netLobbyUpdate();
 }
 function netLost(msg) { const inGame = g && g.mode === 'net'; netLeave(); if (inGame) { setPlaying(false); startDemo(); } renderOnline(); netMsg(msg); }
-function netLeave() { try { for (const c of NET.conns) c.close(); if (NET.host) NET.host.close(); } catch (e) {} try { NET.peer && NET.peer.destroy(); } catch (e) {} Object.assign(NET, { role: null, peer: null, conns: [], host: null, players: [], mine: [], ev: [], remote: null, code: '' }); }
+function netLeave() { try { for (const c of NET.conns) c.close(); if (NET.host) NET.host.close(); } catch (e) {} try { NET.peer && NET.peer.destroy(); } catch (e) {} Object.assign(NET, { bots: [], chat: [], ready: false, role: null, peer: null, conns: [], host: null, players: [], mine: [], ev: [], remote: null, code: '' }); }
 function netStartGame() {
   if (NET.role !== 'host') return;
   const R = NET.rules, used = new Set(), teams = [], who = [];
@@ -4038,10 +4064,11 @@ function netStartGame() {
     teams.push({ ...def, color, members, ai: false, err: 6, perr: .07, hp: +R.hp }); who.push(owner); };
   mk(netTeamDef(), null);
   for (const c of NET.conns) if (c.open && c.team) mk(c.team, c);
-  if (teams.length < 2) return netMsg('Hace falta al menos un amigo en la sala.');
+  for (const b of NET.bots) { const T = save.teams[b.t]; mk({ ...JSON.parse(JSON.stringify(T)), squad: squadOf(T) }, null); const [err, perr] = AIDIFF[b.ai] || AIDIFF.normal; Object.assign(teams[teams.length - 1], { ai: true, err, perr }); who[who.length - 1] = 'bot'; }
+  if (teams.length < 2) return netMsg('Hace falta al menos otro jugador o un equipo de la IA.');
   const cfg = { mode: 'net', super: true, terrain: R.map === 'rand' ? TERRAINS[Math.random() * TERRAINS.length | 0] : R.map, wind: 1.1, tide: 0, mines: 4, crates: 1, ammo: 'normal', time: +R.time, sides: teams.length === 2, teams, seed: Math.random() * 1e9 | 0, fixedSeed: 1 };
   NET.mine = [0]; for (const c of NET.conns) { c.teams = []; c.seen = performance.now(); }
-  who.forEach((c, i) => { if (c) c.teams.push(i); });
+  who.forEach((c, i) => { if (c && c !== 'bot') c.teams.push(i); });
   for (const c of NET.conns) if (c.open && c.team) c.send({ t: 'start', cfg, mine: c.teams });
   NET.ev = []; NET.shownEnd = false; launch(cfg);
 }
@@ -4052,6 +4079,14 @@ $('on-create').addEventListener('click', netCreate);
 $('on-join').addEventListener('click', netJoin);
 $('on-code').addEventListener('keydown', e => { if (e.key === 'Enter') netJoin(); });
 $('on-go').addEventListener('click', netStartGame);
+setInterval(() => { if (NET.role === 'guest') netSend({ t: 'ping' }); }, 2000);
+function netChatAdd(e, bcast) { NET.chat.push(e); if (NET.chat.length > 100) NET.chat.shift(); if (bcast && NET.role === 'host') netBroadcast({ t: 'chat', e }); netChatRender(); if (!e.sys && $('online').hidden === false) tone(880, 1180, .06, 'sine', .03); }
+function netChatRender() { const log = $('on-chatlog'); log.innerHTML = NET.chat.map(e => e.sys ? `<p class="sys">${esc(e.m)}</p>` : `<p style="--c:${e.c}"><b>${esc(e.n)}:</b> ${esc(e.m)}</p>`).join('') || '<p class="sys">Todavía no hay mensajes. ¡Saludá!</p>'; log.scrollTop = log.scrollHeight; }
+$('on-chatform').addEventListener('submit', e => { e.preventDefault(); const inp = $('on-chatin'), m = inp.value.trim(); if (!m || !NET.role) return; inp.value = '';
+  if (NET.role === 'host') { const T = save.teams[NET.myTeam]; netChatAdd({ n: T.name, c: T.color, m }, true); } else netSend({ t: 'chat', m }); });
+$('on-ready').addEventListener('click', () => { if (NET.role !== 'guest') return; NET.ready = !NET.ready; netSend({ t: 'ready', v: NET.ready }); netLobbyRender(); });
+$('on-addbot').addEventListener('click', () => { if (NET.role !== 'host' || NET.players.length >= 6) return; NET.bots.push({ t: +$('on-botteam').value, ai: $('on-botai').value }); netLobbyUpdate(); });
+$('on-players').addEventListener('click', e => { const b = e.target.closest('[data-bi]'); if (!b || NET.role !== 'host') return; NET.bots.splice(+b.dataset.bi, 1); netLobbyUpdate(); });
 $('on-back').addEventListener('click', () => { netLeave(); netMsg(''); show('menu'); });
 
 /* ---------------- Arranque ---------------- */
