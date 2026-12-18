@@ -456,7 +456,7 @@ const WEAPONS = {
   pegajosa:    { c: 'Granadas', n: 'Pegajosa', type: 'proj', pow: 1, fuse: 1, sticky: 1, r: 52, d: 55, ammo: 3, info: 'Se pega a lo primero que toca.' },
   incendiaria: { c: 'Granadas', n: 'Incendiaria', type: 'proj', pow: 1, fuse: 1, bounce: .5, fire: 14, r: 32, d: 22, ammo: 3, info: 'Esparce fuego que quema unos segundos.' },
   racimog:     { c: 'Granadas', n: 'Granada de racimo', type: 'proj', pow: 1, fuse: 1, bounce: .55, cluster: 6, r: 32, d: 28, ammo: 3, info: 'Al estallar se parte en 6 bombas.' },
-  banana:      { c: 'Granadas', n: 'Bomba banana', type: 'proj', pow: 1, fuse: 1, bounce: .62, cluster: 5, clusterK: 'bananita', r: 46, d: 40, ammo: 1, info: 'Rebota y al explotar suelta 5 bananas que también estallan.' },
+  banana:      { c: 'Granadas', n: 'Bomba banana', type: 'proj', pow: 1, fuse: 1, contactOpt: 1, bounce: .62, cluster: 5, clusterK: 'bananita', r: 46, d: 40, ammo: 1, info: 'Explota al impactar (o con el tiempo que elijas) y suelta 5 mini bananas que estallan al tocar algo.' },
   bendita:     { c: 'Granadas', n: 'Bomba bendita', type: 'proj', pow: 1, fuse: 1, fuseFix: 3, bounce: .35, holy: 1, r: 165, d: 100, ammo: 1, info: 'A los 3 s se detiene, un coro canta ¡aleluya! durante 2 s y llega una explosión enorme.' },
   bombardero:  { c: 'Ataques aéreos', n: 'Bombardero', type: 'plane', tgt: 1, count: 8, bomb: 'bomba', ammo: 1, info: 'Un avión cruza el cielo y suelta 8 bombas sobre el objetivo.' },
   napalm:      { c: 'Ataques aéreos', n: 'Napalm', type: 'plane', tgt: 1, count: 6, bomb: 'napalmb', ammo: 1, info: 'Un avión cubre la zona de fuego.' },
@@ -479,6 +479,7 @@ const WEAPONS = {
   coco:        { c: 'Bizarras', n: 'Coco loco', type: 'proj', pow: 1, fuse: 1, fuseFix: 4, bounce: .9, erratic: 1, r: 72, d: 62, ammo: 2, info: 'Rebota como loco por todo el mapa y a los 4 s explota fuerte.' },
   mate:        { c: 'Bizarras', n: 'Mate bomba', type: 'proj', pow: 1, fuse: 1, bounce: .3, shrap: 10, r: 58, d: 50, ammo: 2, info: 'Echa humo por la bombilla y explota con una lluvia de yerba caliente.' },
   piano:       { c: 'Ataques aéreos', n: 'Piano del cielo', type: 'air', tgt: 1, count: 1, spread: 0, bomb: 'pianob', ammo: 1, info: 'Un piano de cola cae sobre el punto que toques. Suena su último acorde.' },
+  carpincho:   { c: 'Bizarras', n: 'Carpincho zen', type: 'walker', fuse: 10, fuseFix: 10, wspd: 55, swim: 1, r: 82, d: 70, ammo: 1, info: 'Camina tranquilo, con un pajarito en la cabeza, cruza el agua nadando y explota fuerte al llegar al enemigo (o a los 10 s).' },
   gallina:     { c: 'Bizarras', n: 'Gallina ponedora', type: 'walker', fuse: 8, r: 54, d: 46, ammo: 2, info: 'Camina sola, va dejando huevos explosivos y estalla al tocar a alguien.' },
   bombo:       { c: 'Bizarras', n: 'Bombo de murga', type: 'wave', rad: 210, d: 26, knock: 640, ammo: 2, info: 'Un golpe de bombo que manda una onda alrededor y empuja a todos.' },
   saxo:        { c: 'Bizarras', n: 'Saxo', type: 'volley', count: 6, shot: 'nota', v: 520, ammo: 2, info: 'Lanza una ráfaga de notas musicales que ondulan y explotan.' },
@@ -578,7 +579,7 @@ const WEAPONS = {
   liga:        { squad: 1, n: 'Vuelo estelar', type: 'squad', d: 24, ammo: INF, info: 'Los héroes cruzan el cielo como cometas y se lanzan en picada sobre cada rival.' },
   plaga:       { squad: 1, n: 'Plaga', type: 'squad', d: 22, ammo: INF, info: 'Tiembla el suelo y salen gusanos gigantes debajo de cada rival.' },
   drones:      { squad: 1, n: 'Escuadrilla estelar', type: 'squad', d: 26, ammo: INF, info: 'Naves de combate cruzan el cielo y disparan su cañón láser sobre cada rival.' },
-  bananita:    { hidden: 1, fuse: 1, bounce: .5, r: 36, d: 28 },
+  bananita:    { hidden: 1, fuse: 1, contact: 1, bounce: .5, r: 36, d: 28 },
   tajada:      { hidden: 1, fuse: 1, bounce: .35, r: 32, d: 24 },
   frutilla:    { hidden: 1, fuse: 1, bounce: .5, r: 24, d: 16 },
   huevo:       { hidden: 1, fuse: 1, bounce: .2, r: 30, d: 22 },
@@ -821,7 +822,7 @@ function voice(keys, { vol = .14, dl = 0, whisper = false, vib = 0, growl = 0, f
   out.connect(bus()); src.start(t0); src.stop(end + .05);
 }
 let lastWh = 0;
-const COMIC = new Set(['sandia', 'tajada', 'frutillas', 'frutilla', 'coco', 'mate', 'gallina', 'huevo', 'llama', 'pianob', 'banana', 'bananita', 'pato', 'patito', 'gnomo', 'ramo', 'risa', 'lavarropas', 'abejas', 'guitarra']);
+const COMIC = new Set(['carpincho', 'sandia', 'tajada', 'frutillas', 'frutilla', 'coco', 'mate', 'gallina', 'huevo', 'llama', 'pianob', 'banana', 'bananita', 'pato', 'patito', 'gnomo', 'ramo', 'risa', 'lavarropas', 'abejas', 'guitarra']);
 const HEAVYF = new Set(['burroP', 'bendita', 'bomba', 'obus', 'balist', 'contenedor', 'napalmb', 'barril', 'termobarica', 'mega', 'roca', 'esfera', 'dinamita', 'agujero', 'iman']);
 const sfx = {
   // rebuzno: "iii-aaa" con aspereza
@@ -1446,7 +1447,7 @@ function fire() {
     case 'proj': {
       consume();
       const v = u.pow * MAXV * (w.spd || 1);
-      const p = { k, x: mx, y: my, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, owner: u, fuse: w.fuse ? (w.fuseFix || T.fuse) : 0, dm, rm, fd, rot: 0 };
+      const p = { k, x: mx, y: my, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, owner: u, fuse: w.fuse ? (w.fuseFix || fuseOf(T, w) || 9) : 0, contact: w.contactOpt && !fuseOf(T, w) ? 1 : 0, dm, rm, fd, rot: 0 };
       if (w.homing) p.target = nearestFoe(u, u.x, u.y);
       g.proj.push(p); g.phase = 'fly';
       for (let i = 0; i < 14; i++) P(mx, my, Math.cos(a + (Math.random() - .5)) * 160, Math.sin(a + (Math.random() - .5)) * 160, .4, 2, '#ffd9a0', 'spark');
@@ -1806,7 +1807,7 @@ function impact(p, x, y) {
   p.dead = true;
   const w = WEAPONS[p.k], dm = p.dm || 1, rm = p.rm || 1;
   explode(x, y, w.r * rm, w.d * dm, { fire: w.fire, fd: p.fd });
-  if (w.cluster) for (let i = 0; i < w.cluster; i++) g.proj.push({ k: w.clusterK || 'mini', x, y: y - 6, vx: (g.rng() * 2 - 1) * 180, vy: -180 - g.rng() * 180, t: 0, owner: null, fuse: w.clusterK ? 1.2 + g.rng() * 1.3 : 0, dm, rm });
+  if (w.cluster) for (let i = 0; i < w.cluster; i++) g.proj.push({ k: w.clusterK || 'mini', x, y: y - 6, vx: (g.rng() * 2 - 1) * 180, vy: -180 - g.rng() * 180, t: 0, owner: null, fuse: w.clusterK ? (WEAPONS[w.clusterK].contact ? 8 : 1.2 + g.rng() * 1.3) : 0, contact: w.clusterK && WEAPONS[w.clusterK].contact ? 1 : 0, dm, rm });
   if (w.shrap) for (let i = 0; i < w.shrap; i++) { const a = -Math.PI * (.05 + g.rng() * .9), sp = 420 + g.rng() * 260; g.proj.push({ k: 'esquirla', x, y: y - 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, owner: null, dm, rm }); }
   if (w.bees) sfx.buzz();
   if (w.bees) for (let i = 0; i < w.bees; i++) g.proj.push({ k: 'abeja', bee: 1, x, y: y - 8, vx: (g.rng() - .5) * 260, vy: -80 - g.rng() * 140, t: 0, owner: p.owner, target: null });
@@ -1816,22 +1817,29 @@ function impact(p, x, y) {
 }
 function updWalker(p, dt) {
   p.t += dt; p.fuse -= dt;
-  if (!sol(p.x, p.y + 1)) {
+  p.swimming = 0;
+  if (WEAPONS[p.k].swim && p.y >= g.water - 3 && !sol(p.x, p.y + 1)) {
+    p.swimming = 1; p.y = g.water - 3; p.vy = 0; p.vx = 0; const nx = p.x + p.dir * 45 * dt; let ny = p.y, k = 0;
+    while (sol(nx, ny) && k < 14) { ny--; k++; }
+    if (sol(nx, ny) || nx < 6 || nx > W - 6) p.dir = -p.dir; else { p.x = nx; p.y = ny; }
+    if (Math.random() < .25) P(p.x - p.dir * 10, g.water - 1, -p.dir * 20, -10, .5, 1.6, '#cfe8ff', 'spark');
+  } else if (!sol(p.x, p.y + 1)) {
     p.vy += G * dt; const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt;
     if (sol(nx, ny)) { let yy = ny, k = 0; while (sol(nx, yy) && k < 12) { yy--; k++; } if (sol(nx, yy)) { p.vx = -p.vx * .3; p.vy = Math.max(0, p.vy); } else { p.x = nx; p.y = yy; p.vx = 0; p.vy = 0; } }
     else { p.x = nx; p.y = ny; }
   } else {
-    const nx = p.x + p.dir * 95 * dt; let ny = p.y, k = 0;
+    const nx = p.x + p.dir * (WEAPONS[p.k].wspd || 95) * dt; let ny = p.y, k = 0;
     while (sol(nx, ny) && k < 9) { ny--; k++; }
     if (sol(nx, ny) || nx < 6 || nx > W - 6) { if (p.jumps < 2) { p.vy = -270; p.vx = p.dir * 75; p.y -= 2; p.jumps++; } else { p.dir = -p.dir; p.jumps = 0; } }
     else { p.x = nx; p.y = ny; let d = 0; while (!sol(p.x, p.y + 1) && d < 4) { p.y++; d++; } if (k < 9) p.jumps = Math.max(0, p.jumps - dt); }
   }
   if (p.t > .5) for (const u of g.units) if (u.alive && u !== p.owner && Math.abs(u.x - p.x) < 12 && p.y > u.y - 46 && p.y < u.y + 4) { p.fuse = 0; break; }
-  if (p.y > g.water) { p.dead = true; splash(p.x); return; }
+  if (p.y > g.water && !WEAPONS[p.k].swim) { p.dead = true; splash(p.x); return; }
   if (p.fuse <= 0) { impact(p, p.x, p.y - 4); return; }
   if (Math.random() < .4) P(p.x - p.dir * 5, p.y - 6, 0, -30, .3, 1.2, '#ffd080', 'spark');
   if (Math.random() < .15) sfx.tick();
   if (p.k === 'gallina') { p.egg = (p.egg || 0) + dt; if (p.egg > 1.2 && sol(p.x, p.y + 1)) { p.egg = 0; g.proj.push({ k: 'huevo', x: p.x - p.dir * 6, y: p.y - 4, vx: -p.dir * 20, vy: -40, t: 0, owner: null, fuse: 2.2, dm: p.dm, rm: p.rm }); tone(700, 1100, .08, 'square', .04); tone(500, 900, .08, 'square', .04); } }
+  else if (p.k === 'carpincho') { if (Math.random() < .012) tone(180, 150, .18, 'sine', .05); }
   else if (Math.random() < .02) sfx.squeak();
 }
 function updSaw(p, dt) {
@@ -2175,7 +2183,7 @@ function updProj(dt) {
     if (p.walker) { updWalker(p, dt); continue; }
     if (p.saw) { updSaw(p, dt); continue; }
     if (p.bee) { updBee(p, dt); continue; }
-    const w = WEAPONS[p.k], fused = !!w.fuse;
+    const w = WEAPONS[p.k], fused = !!w.fuse && !p.contact;
     if (p.k === 'nota') { p.t2 = (p.t2 || 0) + dt; if (p.vy0 == null) { p.vy0 = p.vy; p.sym = '♪♫♬'[Math.random() * 3 | 0]; } p.vy = p.vy0 + Math.cos(p.t2 * 11) * 240; }
     if (w.llama && p.fly) {
       p.fly -= dt; const turn = ((hold.r || keys.ArrowRight ? 1 : 0) - (hold.l || keys.ArrowLeft ? 1 : 0)) * 3.4;
@@ -2207,7 +2215,7 @@ function updProj(dt) {
         const nx = p.x + p.vx * h, ny = p.y + p.vy * h;
         if (!fused || w.sticky || w.unitHit) {
           for (const u of g.units) {
-            if (!u.alive || (u === p.owner && p.t < .3)) continue;
+            if (!u.alive || (u === p.owner && p.t < .3) || (p.contact && !p.owner && p.t < .15)) continue;
             const rr = (UR + (p.k === 'contenedor' ? 16 : p.k === 'roca' || p.k === 'esfera' ? 10 : 3)) ** 2;
             if ((u.x - nx) ** 2 + (u.y - CY - ny) ** 2 < rr) {
               if (w.sticky) { p.stuck = true; p.stuckU = u; p.ox = nx - u.x; p.oy = ny - u.y; } else if (w.magnet) { p.x = nx; p.y = ny; p.vx = p.vy = 0; p.magT = w.magnet; } else impact(p, nx, ny);
@@ -2216,7 +2224,7 @@ function updProj(dt) {
           }
           if (p.dead || p.stuck) break;
         }
-        if (sol(nx, ny)) {
+        if (sol(nx, ny) && !(p.contact && p.t < .06)) {
           if (w.sticky) { p.stuck = true; p.vx = p.vy = 0; }
           else if (w.magnet) { p.vx = p.vy = 0; p.magT = w.magnet; sfx.thud(); break; }
           else if (fused || p.k === 'dinamita') {
@@ -2231,7 +2239,7 @@ function updProj(dt) {
     p.t += dt;
     if (p.dead) continue;
     if (!p.wh && !p.ng && !p.stuck && p.magT == null && p.vy > 60 && !NOWHISTLE.has(p.k)) { const dy = groundY(p.x) - p.y; if (dy > 140) { p.wh = 1; sfx.fall(Math.min(3, (-p.vy + Math.sqrt(p.vy * p.vy + 2 * G * dy)) / G), p.k); } }
-    if (fused || p.k === 'dinamita') { p.fuse -= dt; if (p.fuse <= 0) { if (w.holy) { p.choir = 2; p.vx = p.vy = 0; p.y -= 6; sfx.hallelujah(); g.focus = { x: p.x, y: p.y - 60 }; continue; } impact(p, p.x, p.y); continue; } }
+    if (fused || p.contact || p.k === 'dinamita') { p.fuse -= dt; if (p.fuse <= 0) { if (w.holy) { p.choir = 2; p.vx = p.vy = 0; p.y -= 6; sfx.hallelujah(); g.focus = { x: p.x, y: p.y - 60 }; continue; } impact(p, p.x, p.y); continue; } }
     if (p.y > g.water) { p.dead = true; if (p.x > -20 && p.x < W + 20) splash(p.x); continue; }
     if (p.x < -400 || p.x > W + 400) { p.dead = true; continue; }
     const k = p.k;
@@ -3060,7 +3068,7 @@ function drawHeld(c, wk, col) {
 }
 
 /* ---------------- Íconos de armas ---------------- */
-const ICON_OF = { pogo: 'guitar', murcielagos: 'bat', portales: 'portal', kiaura: 'energy', liga: 'star', plaga: 'burrow', drones: 'fighter', sandia: 'melon', frutillas: 'berry', coco: 'coco', mate: 'mate', piano: 'piano', gallina: 'hen', bombo: 'drum', saxo: 'sax', platillos: 'cymbal', llama: 'llama', espadon: 'sword', yelmo: 'helm', brazocanon: 'blaster', baba: 'gas', patarana: 'boot', aplauso: 'sound', deslizada: 'dash', micro: 'mic', bajohacha: 'axe', escudazo: 'shieldbash', vuelo: 'dash', lazo: 'whip', torbellino: 'quake', punoki: 'fist', termica: 'grenade', plasma: 'saber', vacio: 'sound', blaster: 'blaster', cosmica: 'quake', ballesta: 'arrow', rugido: 'sound', banana: 'banana', bendita: 'holy', burro: 'donkey', muchachos: 'flagAR', cohete: 'rocket', misil: 'missile', mortero: 'cluster', racimog: 'cluster', dinamita: 'dynamite', mina: 'mine', barril: 'barrel', roca: 'rock', termobarica: 'thermo', granada: 'grenade', mega: 'mega', pegajosa: 'sticky', incendiaria: 'incend', bombardero: 'plane', napalm: 'napalm', heli: 'heli', balistico: 'ballistic', artilleria: 'shells', aereo: 'bombs', escopeta: 'shotgun', rayo: 'beam', lanzallamas: 'flame', aliento: 'breath', martillo: 'hammer', teleport: 'tele', jetpack: 'jet', salto: 'leap', viga: 'girder', muro: 'wall', taladro: 'drill', madriguera: 'burrow', onda: 'energy', esfera: 'sphere', escudo: 'shield', enjambre: 'swarm', repulsor: 'repulsor', relampago: 'bolt', tormenta: 'storm', golpe: 'quake', vision: 'eye', espada: 'sword', carrera: 'dash', carga: 'lance', bumeran: 'boomerang', gancho: 'hook', baston: 'staff', guitarra: 'guitar', grito: 'sound', orbital: 'satellite', rata: 'rat', pato: 'duck', lavarropas: 'washer', vinilo: 'disc', iman: 'magnet', agujero: 'hole', gas: 'gas', abejas: 'hive', saltarina: 'bmine', gnomo: 'gnome', rafaga: 'kivolley', rayoperf: 'beam', meditar: 'lotus', flecha: 'arrow', lluvia: 'arrows', dobles: 'pistols', luzmuro: 'lightwall', punoluz: 'lightfist', tridente: 'trident', ola: 'wave', latigo: 'whip', risa: 'laugh', ramo: 'bouquet', redoble: 'drum', platillo: 'cymbal', puno: 'fist', patada: 'boot', cuchillo: 'knife', bate: 'bat', hacha: 'axe', motosierra: 'saw' };
+const ICON_OF = { carpincho: 'capy', pogo: 'guitar', murcielagos: 'bat', portales: 'portal', kiaura: 'energy', liga: 'star', plaga: 'burrow', drones: 'fighter', sandia: 'melon', frutillas: 'berry', coco: 'coco', mate: 'mate', piano: 'piano', gallina: 'hen', bombo: 'drum', saxo: 'sax', platillos: 'cymbal', llama: 'llama', espadon: 'sword', yelmo: 'helm', brazocanon: 'blaster', baba: 'gas', patarana: 'boot', aplauso: 'sound', deslizada: 'dash', micro: 'mic', bajohacha: 'axe', escudazo: 'shieldbash', vuelo: 'dash', lazo: 'whip', torbellino: 'quake', punoki: 'fist', termica: 'grenade', plasma: 'saber', vacio: 'sound', blaster: 'blaster', cosmica: 'quake', ballesta: 'arrow', rugido: 'sound', banana: 'banana', bendita: 'holy', burro: 'donkey', muchachos: 'flagAR', cohete: 'rocket', misil: 'missile', mortero: 'cluster', racimog: 'cluster', dinamita: 'dynamite', mina: 'mine', barril: 'barrel', roca: 'rock', termobarica: 'thermo', granada: 'grenade', mega: 'mega', pegajosa: 'sticky', incendiaria: 'incend', bombardero: 'plane', napalm: 'napalm', heli: 'heli', balistico: 'ballistic', artilleria: 'shells', aereo: 'bombs', escopeta: 'shotgun', rayo: 'beam', lanzallamas: 'flame', aliento: 'breath', martillo: 'hammer', teleport: 'tele', jetpack: 'jet', salto: 'leap', viga: 'girder', muro: 'wall', taladro: 'drill', madriguera: 'burrow', onda: 'energy', esfera: 'sphere', escudo: 'shield', enjambre: 'swarm', repulsor: 'repulsor', relampago: 'bolt', tormenta: 'storm', golpe: 'quake', vision: 'eye', espada: 'sword', carrera: 'dash', carga: 'lance', bumeran: 'boomerang', gancho: 'hook', baston: 'staff', guitarra: 'guitar', grito: 'sound', orbital: 'satellite', rata: 'rat', pato: 'duck', lavarropas: 'washer', vinilo: 'disc', iman: 'magnet', agujero: 'hole', gas: 'gas', abejas: 'hive', saltarina: 'bmine', gnomo: 'gnome', rafaga: 'kivolley', rayoperf: 'beam', meditar: 'lotus', flecha: 'arrow', lluvia: 'arrows', dobles: 'pistols', luzmuro: 'lightwall', punoluz: 'lightfist', tridente: 'trident', ola: 'wave', latigo: 'whip', risa: 'laugh', ramo: 'bouquet', redoble: 'drum', platillo: 'cymbal', puno: 'fist', patada: 'boot', cuchillo: 'knife', bate: 'bat', hacha: 'axe', motosierra: 'saw' };
 function drawIcon(c, k) {
   const Lc = '#e6ded2', Dc = '#8d877d', Ac = '#e8552a', Yc = '#d4a017', Bc = '#8fd0ff';
   const ln = (pts, w, col) => { c.strokeStyle = col || Lc; c.lineWidth = w; c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.stroke(); };
@@ -3078,6 +3086,7 @@ function drawIcon(c, k) {
     case 'coco': circ(24, 26, 15, '#6b4a2e'); circ(19, 20, 2.4, '#2a1a10'); circ(27, 19, 2.4, '#2a1a10'); circ(23, 27, 2.4, '#2a1a10'); ln([8, 12, 12, 16], 2, Yc); ln([40, 10, 36, 15], 2, Yc); break;
     case 'mate': { c.fillStyle = '#7a4a2a'; c.beginPath(); c.moveTo(14, 18); c.quadraticCurveTo(12, 42, 24, 42); c.quadraticCurveTo(36, 42, 34, 18); c.closePath(); c.fill(); c.fillStyle = '#c9a43a'; c.fillRect(13, 16, 22, 4); c.fillStyle = '#4f8a3c'; c.fillRect(15, 14, 18, 3); ln([28, 15, 36, 3], 2.4, '#d0d4da'); circ(38, 4, 2, 'rgba(230,230,230,.8)'); break; }
     case 'piano': c.fillStyle = '#1b1b20'; c.beginPath(); c.moveTo(6, 18); c.lineTo(36, 18); c.quadraticCurveTo(44, 18, 42, 26); c.lineTo(42, 32); c.lineTo(6, 32); c.closePath(); c.fill(); c.fillStyle = '#f2f2f2'; c.fillRect(6, 28, 30, 4); c.fillStyle = '#1b1b20'; for (let i = 8; i < 36; i += 4) c.fillRect(i, 28, 1.6, 2.5); ln([10, 32, 10, 42], 2, '#1b1b20'); ln([38, 32, 38, 42], 2, '#1b1b20'); break;
+    case 'capy': c.fillStyle = '#8a5a34'; c.beginPath(); c.ellipse(22, 30, 15, 10, 0, 0, 7); c.fill(); c.beginPath(); c.roundRect(30, 16, 14, 14, 5); c.fill(); c.fillStyle = '#6b4224'; c.fillRect(42, 21, 3, 6); circ(33, 16, 2.4, '#6b4224'); circ(38, 21, 1.4, '#111'); ln([14, 38, 14, 44], 3, '#6b4224'); ln([30, 38, 30, 44], 3, '#6b4224'); circ(36, 11, 3.2, Yc); poly([39, 11, 42, 12, 39, 13], '#e8552a'); break;
     case 'hen': circ(22, 28, 11, '#f4efe6'); circ(31, 18, 6, '#f4efe6'); poly([36, 18, 42, 20, 36, 21], Yc); poly([29, 12, 31, 8, 33, 12], '#e23a3a'); circ(32, 17, 1.2, '#111'); poly([12, 22, 6, 16, 14, 26], '#e6ded2'); ln([19, 38, 18, 44], 1.6, Yc); ln([25, 38, 26, 44], 1.6, Yc); c.fillStyle = '#f4efe6'; c.beginPath(); c.ellipse(40, 38, 4, 5, 0, 0, 7); c.fill(); break;
     case 'sax': { c.strokeStyle = '#d4a017'; c.lineWidth = 5; c.beginPath(); c.moveTo(30, 6); c.lineTo(28, 30); c.quadraticCurveTo(26, 42, 16, 38); c.stroke(); circ(14, 36, 6, '#d4a017'); circ(14, 36, 3.5, '#5a3a10'); ln([30, 6, 36, 4], 2, '#2a2a2e'); c.fillStyle = Lc; c.font = 'bold 14px sans-serif'; c.fillText('♪', 36, 26); break; }
     case 'llama': { c.save(); c.translate(24, 28); poly([-14, -2, -16, 8, -6, 8, -2, 2], '#c8402f'); c.fillStyle = '#f2ead8'; c.beginPath(); c.ellipse(-2, 2, 11, 7, 0, 0, 7); c.fill(); c.fillRect(5, -16, 6, 18); c.beginPath(); c.ellipse(10, -16, 6, 4, 0, 0, 7); c.fill(); poly([8, -20, 9, -26, 11, -20], '#f2ead8'); circ(12, -17, 1.2, '#111'); poly([-6, -2, 8, -2, 4, 6, -10, 6], '#d4a017'); c.restore(); break; }
@@ -3448,6 +3457,14 @@ function drawProj() {
     if (k === 'ramo') { ctx.rotate(p.rot * .3); ctx.strokeStyle = '#3d6b2a'; ctx.lineWidth = 1.2; for (const an of [-.5, 0, .5]) { ctx.beginPath(); ctx.moveTo(0, 6); ctx.lineTo(Math.sin(an) * 6, -3); ctx.stroke(); } for (const [x, y, c] of [[-3.4, -4, '#e8552a'], [0, -6, '#f2c522'], [3.4, -4, '#d65aa0'], [0, -2.4, '#fff']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill(); } ctx.fillStyle = '#e6ded2'; ctx.beginPath(); ctx.moveTo(-3, 1); ctx.lineTo(3, 1); ctx.lineTo(1, 7); ctx.lineTo(-1, 7); ctx.fill(); ctx.restore(); continue; }
     if (k === 'risa') { ctx.fillStyle = '#b84a8a'; E(ctx, 0, 0, 4.6, 4.6); ctx.fillStyle = '#f2c522'; E(ctx, -1.4, -.8, .8, .8); E(ctx, 1.4, -.8, .8, .8); ctx.strokeStyle = '#f2c522'; ctx.lineWidth = .8; ctx.beginPath(); ctx.arc(0, .6, 2.2, .2, 2.9); ctx.stroke(); ctx.fillStyle = '#888'; ctx.fillRect(-1, -6.5, 2, 2.5); ctx.restore(); continue; }
     if (k === 'platillo') { ctx.rotate(g.time * 25); ctx.scale(1, .45); const gr = ctx.createRadialGradient(-2, -2, 1, 0, 0, 8); gr.addColorStop(0, '#fff3c0'); gr.addColorStop(.5, '#d4a017'); gr.addColorStop(1, '#7a5a10'); ctx.fillStyle = gr; E(ctx, 0, 0, 8, 8); ctx.fillStyle = '#5a4010'; E(ctx, 0, 0, 1.5, 1.5); ctx.restore(); continue; }
+    if (k === 'carpincho') { ctx.scale(p.dir * 1.35, 1.35); const st = p.swimming ? 0 : Math.sin(g.time * 9), bob = p.swimming ? Math.sin(g.time * 4) * .8 : 0; ctx.translate(0, bob);
+      ctx.fillStyle = '#5e3a1e'; ctx.fillRect(-6 + st, -3, 2.4, 3.5); ctx.fillRect(4 - st, -3, 2.4, 3.5);
+      ctx.fillStyle = '#8a5a34'; ctx.strokeStyle = '#2a1a0e'; ctx.lineWidth = .7; ctx.beginPath(); ctx.ellipse(-1, -7, 9, 5.5, 0, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(4, -14, 8.5, 8, 3); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#5e3a1e'; ctx.fillRect(11.2, -11.5, 1.8, 4); ctx.beginPath(); ctx.arc(5.5, -14, 1.5, 0, 7); ctx.fill();
+      ctx.fillStyle = '#111'; ctx.fillRect(8, -11.6, 1.6, .8);
+      ctx.fillStyle = '#f2c522'; ctx.beginPath(); ctx.arc(8, -16.6, 2.1, 0, 7); ctx.fill(); ctx.fillStyle = '#e8552a'; ctx.beginPath(); ctx.moveTo(9.9, -17); ctx.lineTo(11.6, -16.5); ctx.lineTo(9.9, -16); ctx.fill(); ctx.fillStyle = '#111'; ctx.fillRect(8.4, -17.4, .7, .7);
+      if (p.swimming) { ctx.fillStyle = 'rgba(120,170,220,.55)'; ctx.fillRect(-12, -3.5, 26, 4); }
+      ctx.restore(); continue; }
     if (k === 'gallina') { ctx.scale(p.dir * 1.2, 1.2); const st = Math.sin(g.time * 22); ctx.fillStyle = '#f4efe6'; ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = .7; ctx.beginPath(); ctx.ellipse(0, -6, 6.5, 5, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(5.5, -11.5 + st * .4, 3.2, 0, 7); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#e23a3a'; ctx.beginPath(); ctx.moveTo(4, -14.5); ctx.lineTo(5.5, -16.8); ctx.lineTo(7, -14.5); ctx.fill(); ctx.fillStyle = '#d4a017'; ctx.beginPath(); ctx.moveTo(8.4, -12); ctx.lineTo(11, -11); ctx.lineTo(8.4, -10.2); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(6.4, -12, .6, 0, 7); ctx.fill();
       ctx.fillStyle = '#e6ded2'; ctx.beginPath(); ctx.moveTo(-6, -8); ctx.lineTo(-10, -12); ctx.lineTo(-7, -4); ctx.fill(); ctx.strokeStyle = '#d4a017'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-1, -1.5); ctx.lineTo(-1 + st, 0); ctx.moveTo(2, -1.5); ctx.lineTo(2 - st, 0); ctx.stroke(); ctx.restore(); continue; }
@@ -3577,14 +3594,14 @@ function drawLabels(sh) {
         ctx.fillStyle = 'rgba(12,10,9,.78)'; ctx.strokeStyle = pop > 0 ? '#ffd35a' : T.color; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.roundRect(-34, -15, 68, 30, 15); ctx.fill(); ctx.stroke();
         ctx.save(); ctx.translate(-30, -12); ctx.scale(.5, .5); drawIcon(ctx, T.sel); ctx.restore();
-        ctx.font = `800 17px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = pop > 0 ? '#ffd35a' : '#f0e6d8'; ctx.fillText(T.fuse + ' s', 12, 6);
+        ctx.font = `800 17px ${FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = pop > 0 ? '#ffd35a' : '#f0e6d8'; ctx.fillText(fuseLbl(T, w), 12, 6);
         ctx.restore();
       }
       if (u.jet > 0) { ctx.font = `700 13px ${FONT}`; ctx.lineWidth = 3; const t = 'COMBUSTIBLE ' + u.jet.toFixed(1) + ' S'; ctx.strokeText(t, sx, sy + 18); ctx.fillStyle = '#d4a017'; ctx.fillText(t, sx, sy + 18); }
     }
   }
   ctx.font = `800 15px ${FONT}`; ctx.lineWidth = 3.5;
-  for (const p of g.proj) if ((WEAPONS[p.k].fuse || p.k === 'dinamita') && !p.dead && p.choir == null) { const [sx, sy] = toScreen(p.x, p.y, sh); ctx.strokeText(Math.ceil(p.fuse), sx, sy - 14); ctx.fillStyle = '#fff'; ctx.fillText(Math.ceil(p.fuse), sx, sy - 14); }
+  for (const p of g.proj) if ((WEAPONS[p.k].fuse || p.k === 'dinamita') && !p.dead && !p.contact && p.choir == null) { const [sx, sy] = toScreen(p.x, p.y, sh); ctx.strokeText(Math.ceil(p.fuse), sx, sy - 14); ctx.fillStyle = '#fff'; ctx.fillText(Math.ceil(p.fuse), sx, sy - 14); }
   for (const t of g.texts) { const [sx, sy] = toScreen(t.x, t.y, sh); ctx.font = `800 ${t.small ? 16 : 22}px ${FONT}`; ctx.lineWidth = 4; ctx.globalAlpha = Math.min(1, t.life); ctx.strokeText(t.t, sx, sy); ctx.fillStyle = t.c; ctx.fillText(t.t, sx, sy); }
   ctx.globalAlpha = 1;
 }
@@ -3625,7 +3642,7 @@ function updateWeaponBtn() {
   if (pw.length) { const i = pw.indexOf(T.sel), ok = pw.some(k => avail(T, g.cur, k)); $('pico').src = iconURL(pw[(i + 1) % pw.length]); bp.classList.toggle('ready', ok && !pw.includes(T.sel)); bp.classList.toggle('off', !ok); }
   if (sq) { const ok = avail(T, g.cur, sq); $('sico').src = iconURL(sq); bs.classList.toggle('ready', ok && T.sel !== sq); bs.classList.toggle('off', !ok); }
   const bw = $('bw'); bw.classList.toggle('spc', !!(w.own || w.squad)); bw.classList.toggle('sqd', !!w.squad);
-  $('wname').textContent = w.n; $('wammo').textContent = (a === INF ? '∞' : 'quedan ' + a) + (w.fuse && !w.fuseFix ? ` · ${T.fuse} s` : '');
+  $('wname').textContent = w.n; $('wammo').textContent = (a === INF ? '∞' : 'quedan ' + a) + (w.fuse && !w.fuseFix ? ` · ${fuseLbl(T, w)}` : '');
 }
 function openPicker() {
   const u = g.cur, T = g.teams[u.team], pk = $('picker');
@@ -3641,7 +3658,7 @@ function openPicker() {
     (sqK.length ? `<div class="sprow sq"><h5><kbd>F10</kbd>Poder de equipo</h5><div class="wc">${sqK.map(k => spCell(k, 1)).join('')}</div></div>` : '') +
     (indK.length ? `<div class="sprow"><h5><kbd>F9</kbd>Poderes de ${esc(u.name)}</h5><div class="wc">${indK.map(k => spCell(k, 0)).join('')}</div></div>` : '') + '</div>' : '';
   const grp = (title, key, list, cls = '', gc = '#d4a017') => `<div class="wgrp ${cls}" style="--gc:${gc}"><h5><kbd>${key}</kbd>${title}</h5><div class="wc">${list.map(cell).join('')}</div></div>`;
-  pk.innerHTML = `<div class="ptop"><div id="winfo">${icoImg(T.sel)}<span><b>${esc(WEAPONS[T.sel].n)}</b> · ${esc(WEAPONS[T.sel].info)}</span></div><div class="fuse"><span>⏱</span>${[1, 2, 3, 4, 5].map(s => `<button data-f="${s}" class="${T.fuse === s ? 'on' : ''}">${s}s</button>`).join('')}</div><button data-x="1" class="mini">✕</button></div><div class="wgs">` +
+  pk.innerHTML = `<div class="ptop"><div id="winfo">${icoImg(T.sel)}<span><b>${esc(WEAPONS[T.sel].n)}</b> · ${esc(WEAPONS[T.sel].info)}</span></div><div class="fuse"><span>⏱</span>${(WEAPONS[T.sel].contactOpt ? [0, 1, 2, 3, 4, 5] : [1, 2, 3, 4, 5]).map(s => `<button data-f="${s}" title="${s ? s + ' segundos' : 'Al impacto'}" class="${fuseOf(T, WEAPONS[T.sel]) === s ? 'on' : ''}">${s ? s + 's' : '💥'}</button>`).join('')}</div><button data-x="1" class="mini">✕</button></div><div class="wgs">` +
     special + WGROUPS.map((c, i) => grp(c, 'F' + (i + 1), WKEYS.filter(k => !WEAPONS[k].own && WEAPONS[k].c === c), '', GCOL[i])).join('') + '</div>';
   pk.hidden = false;
 }
@@ -3678,7 +3695,9 @@ function llamaAct(remoteTeam) {
   banner('¡Llama justiciera!', '#c8402f', 'Manejala con ◀ ▶ o las flechas');
   return true;
 }
-function setFuse(s) { if (!g || !g.cur) return; g.teams[g.cur.team].fuse = s; g.fuseFx = g.time; updateWeaponBtn(); if (WEAPONS[g.teams[g.cur.team].sel].fuse) tone(500 + s * 120, 500 + s * 120, .07, 'square', .04); }
+function fuseOf(T, w) { return w && w.contactOpt ? (T.cfuse ?? 0) : T.fuse; }
+function fuseLbl(T, w) { const f = fuseOf(T, w); return f ? f + ' s' : 'impacto'; }
+function setFuse(s) { if (!g || !g.cur) return; { const T = g.teams[g.cur.team]; if (WEAPONS[T.sel].contactOpt) T.cfuse = s; else if (s) T.fuse = s; } g.fuseFx = g.time; updateWeaponBtn(); if (WEAPONS[g.teams[g.cur.team].sel].fuse) tone(440 + s * 120, 440 + s * 120, .07, 'square', .04); }
 function banner(text, color, sub) {
   if (g && g.mode === 'demo') return;
   const b = $('banner'); b.innerHTML = esc(text) + (sub ? `<small>${esc(sub)}</small>` : ''); b.style.color = color || '#fff';
@@ -3989,7 +4008,7 @@ $('bw').addEventListener('click', () => { unlockAudio(); if (humanAim()) openPic
 $('picker').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.x) { $('picker').hidden = true; return; }
-  if (b.dataset.f) { setFuse(+b.dataset.f); $('picker').hidden = true; openPicker(); }
+  if (b.dataset.f != null && b.dataset.f !== '' && b.closest('.fuse')) { setFuse(+b.dataset.f); $('picker').hidden = true; openPicker(); }
   else if (b.dataset.w) selectWeapon(b.dataset.w);
 });
 $('picker').addEventListener('pointerover', e => { const b = e.target.closest('[data-w]'), wi = $('winfo'); if (!b || !wi) return; const w = WEAPONS[b.dataset.w]; wi.innerHTML = icoImg(b.dataset.w) + `<span><b>${esc(w.n)}</b> · ${esc(w.info)}</span>`; });
@@ -4047,7 +4066,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Backspace' && !e.repeat) { e.preventDefault(); jumpKind(g.cur, 'back'); }
   const fk = /^F([1-9]|10)$/.exec(e.code); if (fk) { e.preventDefault(); if (g.phase === 'aim') groupKey(+fk[1] - 1); }
   if (e.code === 'Tab' && g.phase === 'aim') cycleWeapon(e.shiftKey ? -1 : 1);
-  if (/^Digit[1-5]$/.test(e.code)) setFuse(+e.code.slice(5));
+  if (/^Digit[0-5]$/.test(e.code)) setFuse(+e.code.slice(5));
   if (e.code === 'KeyM') $('mapbtn').click();
 });
 addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space') releaseCharge(); if (e.code === 'Enter' || e.code === 'KeyJ') jumpRelease(); });
@@ -4117,7 +4136,7 @@ function snapApply(txt) {
   (S.units || []).forEach((su, i) => { const u = units[i]; if (!u) return; const keep = myTurn && i === S.cur.$u ? { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt } : null; for (const k in su) u[k] = revive(su[k]); if (keep) Object.assign(u, keep); });
   delete S.units;
   const cur = S.cur ? units[S.cur.$u] : null; delete S.cur;
-  const keepT = myTurn && cur ? { sel: g.teams[cur.team].sel, fuse: g.teams[cur.team].fuse } : null, keepCharge = myTurn ? g.charge : undefined;
+  const keepT = myTurn && cur ? { sel: g.teams[cur.team].sel, fuse: g.teams[cur.team].fuse, cfuse: g.teams[cur.team].cfuse } : null, keepCharge = myTurn ? g.charge : undefined;
   if (S.teams) { S.teams.forEach((st, i) => { const T = g.teams[i]; if (!T) return; for (const k in st) T[k] = revive(st[k]); }); delete S.teams; }
   for (const k in S) g[k] = revive(S[k]);
   const prevCur = g.cur; g.cur = cur;
@@ -4147,7 +4166,7 @@ function netReplay(list) {
   } } } finally { NET.replaying = false; }
 }
 // --- invitado: disparo y saltos van al anfitrión
-fire = () => { if (NET.role === 'guest' && g && g.mode === 'net') { if (!humanAim()) return; const u = g.cur, T = g.teams[u.team]; netSend({ t: 'fire', a: { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt }, sel: T.sel, fuse: T.fuse }); g.charge = null; return; } return _fire(); };
+fire = () => { if (NET.role === 'guest' && g && g.mode === 'net') { if (!humanAim()) return; const u = g.cur, T = g.teams[u.team]; netSend({ t: 'fire', a: { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt }, sel: T.sel, fuse: T.fuse, cf: T.cfuse }); g.charge = null; return; } return _fire(); };
 jumpKind = (u, kind) => { if (NET.role === 'guest' && g && g.mode === 'net') { if (humanMove()) netSend({ t: 'jump', k: kind }); return; } return _jumpKind(u, kind); };
 function netSend(m) { if (NET.role === 'guest' && NET.host && NET.host.open) NET.host.send(m); }
 function netBroadcast(m) { for (const c of NET.conns) if (c.open) try { c.send(m); } catch (e) {} }
@@ -4188,8 +4207,8 @@ function netOnHostMsg(c, m) {
   if (!g || g.mode !== 'net' || !g.cur) return;
   const ti = g.cur.team; if (!(c.teams || []).includes(ti)) return;
   const u = g.cur, T = g.teams[ti];
-  if (m.t === 'in') { NET.remote = { team: ti, i: m.i }; if (g.phase === 'aim') { if (m.a) { u.face = m.a.face; u.elev = m.a.elev; u.pow = m.a.pow; u.tgt = m.a.tgt; } if (m.sel && avail(T, u, m.sel)) T.sel = m.sel; if (m.fuse) T.fuse = m.fuse; } }
-  else if (m.t === 'fire' && g.phase === 'aim') { Object.assign(u, { face: m.a.face, elev: m.a.elev, pow: m.a.pow, tgt: m.a.tgt }); if (avail(T, u, m.sel)) T.sel = m.sel; T.fuse = m.fuse || T.fuse; _fire(); }
+  if (m.t === 'in') { NET.remote = { team: ti, i: m.i }; if (g.phase === 'aim') { if (m.a) { u.face = m.a.face; u.elev = m.a.elev; u.pow = m.a.pow; u.tgt = m.a.tgt; } if (m.sel && avail(T, u, m.sel)) T.sel = m.sel; if (m.fuse) T.fuse = m.fuse; if (m.cf != null) T.cfuse = m.cf; } }
+  else if (m.t === 'fire' && g.phase === 'aim') { Object.assign(u, { face: m.a.face, elev: m.a.elev, pow: m.a.pow, tgt: m.a.tgt }); if (avail(T, u, m.sel)) T.sel = m.sel; T.fuse = m.fuse || T.fuse; if (m.cf != null) T.cfuse = m.cf; _fire(); }
   else if (m.t === 'jump' && (g.phase === 'aim' || g.phase === 'retreat')) _jumpKind(u, m.k);
   else if (m.t === 'act') llamaAct(ti);
 }
@@ -4221,7 +4240,7 @@ function guestTick(dt) {
     if (g.charge && g.charge.pw) { g.charge.t += dt; u.pow = Math.min(1, .05 + g.charge.t / 1.5); if (Math.floor(g.charge.t * 12) !== g.charge.b) { g.charge.b = Math.floor(g.charge.t * 12); sfx.charge(u.pow); } }
   }
   if (mine && (g.phase === 'aim' || g.phase === 'retreat' || g.phase === 'fly')) {
-    guestInT += dt; if (guestInT > .05) { guestInT = 0; const T = g.teams[u.team]; netSend({ t: 'in', i: { l: hold.l, r: hold.r, j: hold.j, ArrowLeft: keys.ArrowLeft, ArrowRight: keys.ArrowRight, ArrowUp: keys.ArrowUp, Enter: keys.Enter }, a: { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt }, sel: T.sel, fuse: T.fuse }); }
+    guestInT += dt; if (guestInT > .05) { guestInT = 0; const T = g.teams[u.team]; netSend({ t: 'in', i: { l: hold.l, r: hold.r, j: hold.j, ArrowLeft: keys.ArrowLeft, ArrowRight: keys.ArrowRight, ArrowUp: keys.ArrowUp, Enter: keys.Enter }, a: { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt }, sel: T.sel, fuse: T.fuse, cf: T.cfuse }); }
   }
   if (g.phase === 'over') { g.overT = (g.overT || 0) + dt; if (g.overT > 1.6 && !NET.shownEnd) { NET.shownEnd = true; showEnd(); } }
   if (NET.lastRecv && performance.now() - NET.lastRecv > 15000) { NET.lastRecv = 0; netLost('Se perdió la conexión con la sala. Tocá Unirse con el mismo nombre para volver a tu equipo.'); }
