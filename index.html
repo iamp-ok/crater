@@ -513,8 +513,8 @@ const WEAPONS = {
   motosierra:  { c: 'Cuerpo a cuerpo', n: 'Motosierra', type: 'melee', d: 15, multi: 5, reach: 30, knock: 420, carve: 10, ammo: 1, info: 'Cinco cortes seguidos y un empujón final.' },
   teleport:    { c: 'Movimiento', n: 'Teletransporte', type: 'tele', tgt: 1, ammo: 3, info: 'Toca el destino. Termina tu turno.' },
   jetpack:     { c: 'Movimiento', n: 'Mochila cohete', type: 'jet', ammo: 2, info: 'Vuela 5 s con ◀ ▶ y Salto. Luego puedes disparar.' },
-  cuerda:      { c: 'Movimiento', n: 'Cuerda ninja', type: 'rope', nocd: 1, ammo: 5, info: 'Apuntá a una pared o un techo y disparala. Balanceate con ◀ ▶, Salto sube y Bajar baja. Fuego te suelta (y podés volver a tirarla en el aire). No termina tu turno.' },
-  bungee:      { c: 'Movimiento', n: 'Bungee', type: 'bungee', ammo: 3, info: 'Solo desde un borde, mirando al vacío: saltás atado a una cuerda elástica. ◀ ▶ para balancearte, Salto y Bajar cambian el largo, Fuego te suelta.' },
+  cuerda:      { c: 'Movimiento', n: 'Cuerda ninja', type: 'rope', nocd: 1, ammo: 5, info: 'Apuntá a una pared o un techo y disparala. Balanceate con ◀ ▶, Salto sube y Bajar baja. Con la cuerda elegida, Fuego te suelta (y podés volver a tirarla en el aire). Si elegís otra arma, Fuego la dispara sin soltarte y tenés 3 s para escapar colgado. No termina tu turno.' },
+  bungee:      { c: 'Movimiento', n: 'Bungee', type: 'bungee', ammo: 3, info: 'Solo desde un borde, mirando al vacío: saltás atado a una cuerda elástica. ◀ ▶ para balancearte, Salto y Bajar cambian el largo. Fuego te suelta, o dispara otra arma si la elegiste mientras colgás.' },
   salto:       { c: 'Movimiento', n: 'Supersalto', type: 'leap', pow: 1, ammo: 3, info: 'Te lanza con el ángulo y la potencia elegidos, sin daño al caer.' },
   viga:        { c: 'Construcción', n: 'Viga', type: 'girder', tgt: 1, ammo: 4, info: 'Toca dónde ponerla. Salto la gira.' },
   muro:        { c: 'Construcción', n: 'Muro de roca', type: 'wall', tgt: 1, ammo: 3, info: 'Crea un bloque de roca donde toques.' },
@@ -1543,8 +1543,15 @@ function nearestFoe(u, x, y) {
 }
 function afterUse(T, k) { if (!(T.ammo[k] > 0)) T.sel = 'cohete'; g.cur.tgt = null; updateWeaponBtn(); }
 function muzzle(u, a) { return [u.x + Math.cos(a) * 18, u.y - SH + Math.sin(a) * 18]; }
+// al disparar, el que dispara tiene 3 s para escapar mientras el arma vuela (salvo las que se manejan en el aire)
+const ESC_T = 3;
 function fire() {
   if (g.phase !== 'aim') return;
+  const u = g.cur, T = g.teams[u.team], k = T.sel, w = WEAPONS[k];
+  fireCore();
+  if (g.phase === 'fly' && g.mode !== 'demo' && !T.ai && u.alive && !(k === 'llama' || w.act2)) { g.phase = 'retreat'; g.retreat = ESC_T; g.retreated = true; }
+}
+function fireCore() {
   const u = g.cur, T = g.teams[u.team], k = T.sel, w = WEAPONS[k];
   if (!(w.type === 'scan' && g.sg > 0) && !avail(T, u, k)) { const lt = lockTxt(T, u, k); if (lt) banner(WEAPONS[k].n, '#e8552a', lt); return; }
   if (w.tgt && !u.tgt) { banner('Toca el mapa para elegir el objetivo', '#d4a017'); return; }
@@ -1577,7 +1584,7 @@ function fire() {
       consume();
       if (w.type === 'drop') g.proj.push({ k, x: u.x + u.face * 8, y: u.y - 10, vx: u.face * 40, vy: -60, t: 0, owner: u, fuse: w.fuse, dm, rm, fd });
       else g.mines.push({ x: u.x + u.face * 10, y: u.y - 10, vx: u.face * 60, vy: -90, air: true, arm: 1, count: 0, jump: w.jump, r: w.r * rm, d: w.d * dm });
-      g.phase = 'retreat'; g.retreat = 2; g.retreated = true; sfx.jump(); break;
+      g.phase = 'retreat'; g.retreat = ESC_T; g.retreated = true; sfx.jump(); break;
     }
     case 'air': {
       consume();
@@ -2512,7 +2519,7 @@ function ropeRelease(u) { if (!u.rope) return; u.rope = null; u.air = true; u.no
 function updUnit(u, dt) {
   if (!u.alive) return;
   if (u.rope) { if (ropeStep(u, dt)) { animUnit(u, dt); return; } u.air = true; }
-  if (u.jet > 0 && u === g.cur && g.phase === 'aim' && !g.teams[u.team].ai) {
+  if (u.jet > 0 && u === g.cur && (g.phase === 'aim' || g.phase === 'retreat') && !g.teams[u.team].ai) {
     const up = hold.j || keys.ArrowUp || keys.Enter, lr = (hold.r || keys.ArrowRight ? 1 : 0) - (hold.l || keys.ArrowLeft ? 1 : 0);
     if (up || lr) {
       u.air = true; u.noFall = true; u.jet = Math.max(0, u.jet - dt);
@@ -2852,7 +2859,7 @@ function updCamera(dt) {
   const ts = mapView ? fit : clamp(norm * cam.z, fit, norm * 2.6);
   cam.s += (ts - cam.s) * Math.min(1, dt * (pinch ? 20 : 4));
   let f = null;
-  if (g.phase === 'fly') {
+  if (g.phase === 'fly' || g.phase === 'retreat') {
     const p = g.proj[0], b = g.beams[0], v = g.veh[0];
     if (p) f = { x: p.x, y: Math.max(p.y, -150) }; else if (v && v.type === 'heli' && v.state !== 'out') f = { x: v.x, y: v.y + 150 }; else if (v && v.type === 'squad') f = { x: v.fx, y: v.fy }; else if (b) f = { x: (b.x1 + b.x2) / 2, y: Math.max((b.y1 + b.y2) / 2, b.y2 - 200) }; else if (g.flamer) f = { x: g.cur.x + g.cur.face * 80, y: g.cur.y - 30 };
   }
@@ -3966,7 +3973,7 @@ function cycleWeapon(dir) {
 }
 function myLlama() { if (!g || g.phase !== 'fly' || g.mode === 'demo') return null; const p = g.proj.find(q => (q.k === 'llama' || (WEAPONS[q.k].act2 && q.magT == null)) && !q.dead && q.owner); return p && !g.teams[p.owner.team].ai && netMine(p.owner.team) ? p : null; }
 function llamaAct(remoteTeam) {
-  if (g && g.cur && g.cur.rope && (g.phase === 'aim' || g.phase === 'retreat')) {
+  if (g && g.cur && g.cur.rope && (g.phase === 'retreat' || (g.phase === 'aim' && ['cuerda', 'bungee'].includes(g.teams[g.cur.team].sel)))) {
     const ti = g.cur.team;
     if (remoteTeam == null) { if (g.teams[ti].ai || !netMine(ti)) return false; if (NET.role === 'guest' && g.mode === 'net') { netSend({ t: 'act' }); return true; } }
     else if (remoteTeam !== ti) return false;
@@ -4370,7 +4377,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '44';
+const BUILD = '45';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
