@@ -4282,7 +4282,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '37';
+const BUILD = '38';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
@@ -4365,12 +4365,16 @@ build = (...a) => { netEv(['b', a.map(R2)]); return _build(...a); };
 banner = (...a) => { netEv(['B', a]); return _banner(...a); };
 playSquadAudio = k => { netEv(['A', k]); return _playSquadAudio(k); };
 stopCustom = () => { netEv(['S']); return _stopCustom(); };
+const netErrSeen = new Set();
+function netReportErr(k, er) { const m = (k + ': ' + (er && er.message || er)).slice(0, 140); if (netErrSeen.has(m)) return; netErrSeen.add(m); try { console.warn('replay', m); if (NET.role === 'guest') netSend({ t: 'chat', m: '[error del juego] ' + m + ' · ' + navigator.userAgent.replace(/^.*?\(/, '(').slice(0, 60) }); } catch (e) {} }
+window.addEventListener('error', ev => { if (NET.role === 'guest' && g && g.mode === 'net') netReportErr('js', ev.message + ' @' + (ev.lineno || '')); });
 function netReplay(list) {
   NET.replaying = true;
-  try { for (const e of list) { switch (e[0]) {
+  // cada evento por separado: si uno falla (por ejemplo un sonido en un celular), el resto (cráteres incluidos) se aplica igual
+  try { for (const e of list) { try { switch (e[0]) {
     case 'P': _P(...e[1]); break; case 't': _tone(...e[1]); break; case 'n': _noiseHit(...e[1]); break; case 'v': _voice(e[1], e[2]); break; case 'd': _dist(...e[1]); break; case 'i': _inst(...e[1]); break;
     case 'c': _carve(...e[1]); break; case 'b': _build(...e[1]); break; case 'B': _banner(...e[1]); break; case 'A': _playSquadAudio(e[1]); break; case 'S': _stopCustom(); break;
-  } } } finally { NET.replaying = false; }
+  } } catch (er) { netReportErr(e[0], er); } } } finally { NET.replaying = false; }
 }
 // --- invitado: disparo y saltos van al anfitrión
 fire = () => { if (NET.role === 'guest' && g && g.mode === 'net') { if (!humanAim()) return; const u = g.cur, T = g.teams[u.team]; netSend({ t: 'fire', a: { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt }, sel: T.sel, fuse: T.fuse, cf: T.cfuse }); g.charge = null; return; } return _fire(); };
