@@ -4288,7 +4288,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '41';
+const BUILD = '42';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
@@ -4412,8 +4412,15 @@ function netHostSend() {
   if (NET.role !== 'host' || !g || g.mode !== 'net') return;
   const now = performance.now(); if (now - NET.lastSend < 50) return; NET.lastSend = now;
   for (const c of NET.conns) if (c.teams && c.seen && now - c.seen > 20000) { c.seen = 0; netDrop(c); }
-  let ev = NET.ev; if (ev.length > 260) { let np = 0; ev = ev.filter(e => e[0] !== 'P' || ++np <= 200); }
-  netBroadcast({ t: 's', s: snapEncode(), e: ev }); NET.ev = [];
+  const ev = NET.ev; NET.ev = []; const snap = JSON.stringify(snapEncode());
+  // cada invitado tiene su cola: si su conexión está atascada no se le apilan más fotos (así no se acumulan segundos de retraso)
+  for (const c of NET.conns) {
+    if (!c.open) continue; let q = c.evq ? c.evq.concat(ev) : ev;
+    const busy = (c.dataChannel && c.dataChannel.bufferedAmount > 48000) || c.bufferSize > 0;
+    if (q.length > 300) { const light = new Set(['P', 't', 'n', 'i', 'd', 'v']); let nl = q.filter(e => light.has(e[0])).length - 120; q = q.filter(e => !light.has(e[0]) || nl-- <= 0); }
+    if (busy) { c.evq = q; continue; }
+    c.evq = null; netSendC(c, '{"t":"s","s":' + snap + ',"e":' + JSON.stringify(q) + '}');
+  }
 }
 function netOnHostMsg(c, m) {
   c.seen = performance.now(); if (m.t === 'ping') return;
@@ -4503,12 +4510,46 @@ function netNeedName() { const inp = $('on-pname'), v = inp.value.trim(); if (!v
 function netCreate() {
   if (!NET.role && netNeedName()) return;
   netLeave(); unlockAudio(); NET.role = 'host'; NET.code = Array.from({ length: 4 }, () => ROOM_CH[Math.random() * ROOM_CH.length | 0]).join(''); NET.conns = []; netMsg('Creando la sala…'); renderOnline();
-  netOpenHost(NET.code, c => {
-    c.on('open', () => { NET.conns.push(c); });
-    c.on('data', m => { m = netUnpack(c, m); if (m) netOnHostMsg(c, m); });
-    c.on('close', () => netDrop(c));
-  }, () => { netMsg(''); netLobbyUpdate(); }, e => { if (e === 'dup') return netCreate(); netMsg('No se pudo crear la sala: ' + e); NET.role = null; renderOnline(); });
+  netOpenHost(NET.code, netHostConn, () => { netMsg(''); netLobbyUpdate(); netHostSave(); }, e => { if (e === 'dup') return netCreate(); netMsg('No se pudo crear la sala: ' + e); NET.role = null; renderOnline(); });
 }
+function netHostConn(c) {
+  c.on('open', () => { NET.conns.push(c); });
+  c.on('data', m => { m = netUnpack(c, m); if (m) netOnHostMsg(c, m); });
+  c.on('close', () => netDrop(c));
+}
+// --- el anfitrión también puede recargar la página: guarda la sala (y la partida) y la retoma con el mismo código
+const NET_HSESS = 'crater-net-host';
+function netHostSave() {
+  if (NET.role !== 'host' || !NET.code || NET.hresume) return;
+  try {
+    const o = { code: NET.code, t: Date.now(), rules: NET.rules, bots: NET.bots, chat: NET.chat.slice(-40), myTeam: NET.myTeam };
+    if (g && g.mode === 'net' && NET.cfg && g.phase !== 'over') { const own = { ...NET.left }; for (const c of NET.conns) if (c.pname && (c.teams || []).length) own[c.pname] = c.teams; Object.assign(o, { cfg: NET.cfg, terr: NET.terrLog || [], snap: snapEncode(), own, mine: NET.mine }); }
+    localStorage.setItem(NET_HSESS, JSON.stringify(o)); sessionStorage.setItem(NET_HSESS, NET.code);
+  } catch (e) {}
+}
+function netHostGet() { try { const s = JSON.parse(localStorage.getItem(NET_HSESS) || 'null'); return s && Date.now() - s.t < 20 * 60000 && sessionStorage.getItem(NET_HSESS) === s.code ? s : null; } catch (e) { return null; } }
+setInterval(netHostSave, 1000); addEventListener('pagehide', netHostSave);
+function netHostResume(h) {
+  netLeave(); unlockAudio(); NET.role = 'host'; NET.code = h.code; NET.conns = []; NET.hresume = true;
+  if (h.rules) NET.rules = h.rules; NET.bots = h.bots || []; NET.chat = h.chat || []; if (save.teams[h.myTeam]) NET.myTeam = h.myTeam;
+  const game = !!(h.cfg && h.snap);
+  try {
+    if (game) {
+      NET.cfg = h.cfg; NET.mine = h.mine || [0]; NET.left = h.own || {}; NET.shownEnd = false; NET.terrLog = null; NET.ev = [];
+      launch(h.cfg); netReplay(h.terr || []); NET.terrLog = (h.terr || []).slice(); snapApply(h.snap); NET.ev = []; g.parts = []; g.charge = null;
+      if (g.phase === 'aim' && g.cur && g.teams[g.cur.team].ai) g.ai = { t: 0, plan: null };
+      netWake(true); _banner('Volviste a tu sala ' + h.code, '#9fbf5a', 'Los demás se reconectan solos en unos segundos');
+    } else { renderOnline(); netMsg('Reabriendo la sala…'); }
+  } catch (e) { console.error(e); NET.hresume = false; netHostClear(); netLeave(); toMenu(); return; }
+  let tries = 0;
+  const open = () => netOpenHost(NET.code, netHostConn, () => { NET.hresume = false; netMsg(''); if (!game) netLobbyUpdate(); netHostSave(); }, e => {
+    if (NET.role !== 'host' || NET.code !== h.code) return;
+    if (e === 'dup' && ++tries < 40) { try { NET.peer && NET.peer.destroy(); } catch (er) {} setTimeout(() => { if (NET.role === 'host' && NET.code === h.code) open(); }, 1500); return; }
+    NET.hresume = false; netHostClear(); if (game) { netLeave(); setPlaying(false); startDemo(); } NET.role = null; renderOnline(); netMsg('No pude reabrir la sala: ' + e);
+  });
+  open();
+}
+function netHostClear() { try { localStorage.removeItem(NET_HSESS); } catch (e) {} }
 function netJoin() {
   if (netNeedName()) return;
   const code = $('on-code').value.trim().toUpperCase(); if (code.length !== 4) return netMsg('El código tiene 4 letras.');
@@ -4536,8 +4577,8 @@ function netApplyPause(v, by, bcast) {
 const NET_SESS = 'crater-net-sess';
 function netSessSave() { try { localStorage.setItem(NET_SESS, JSON.stringify({ code: NET.code, name: netPName(), team: NET.myTeam, t: Date.now() })); } catch (e) {} }
 function netSessGet() { try { const s = JSON.parse(localStorage.getItem(NET_SESS) || 'null'); return s && Date.now() - s.t < 20 * 60000 ? s : null; } catch (e) { return null; } }
-function netSessClear() { try { localStorage.removeItem(NET_SESS); } catch (e) {} updResumeBtn(); }
-function updResumeBtn() { const s = !NET.role && netSessGet(); $('m-resume').hidden = !s; if (s) $('m-resume').textContent = '↩ Volver a la partida en línea (sala ' + s.code + ')'; }
+function netSessClear() { try { localStorage.removeItem(NET_SESS); localStorage.removeItem('crater-net-host'); } catch (e) {} updResumeBtn(); }
+function updResumeBtn() { const h = !NET.role && netHostGet(), s = !NET.role && !h && netSessGet(); $('m-resume').hidden = !s && !h; if (h) $('m-resume').textContent = '↩ Volver a tu sala ' + h.code + (h.cfg ? ' (partida en curso)' : ''); else if (s) $('m-resume').textContent = '↩ Volver a la partida en línea (sala ' + s.code + ')'; }
 let netRe = null;
 function netQuiet() { const old = NET.host, peer = NET.peer; NET.host = null; NET.peer = null; try { old && old.close(); } catch (e) {} try { peer && peer.destroy(); } catch (e) {} }
 function netReconnect(why) {
@@ -4561,6 +4602,7 @@ function netGuestConnect(code, onOk, onFail) {
 }
 function netConnGone() { if (NET.role !== 'guest') return; if (NET.code) netReconnect(); else netLost('El anfitrión cerró la sala.'); }
 function netResume() {
+  const h = netHostGet(); if (h) return netHostResume(h);
   const s = netSessGet(); if (!s) return updResumeBtn();
   save.player = s.name; if (save.teams[s.team]) NET.myTeam = s.team; netLeave(); unlockAudio(); NET.role = 'guest'; NET.code = s.code; NET.players = []; renderOnline(); netReconnect();
 }
@@ -4600,6 +4642,8 @@ document.addEventListener('visibilitychange', () => {
   if (NET.role === 'host') { const now = performance.now(); for (const c of NET.conns) if (c.seen) c.seen = now; const p = NET.peer; if (p && p.disconnected && !p.destroyed && p.reconnect) try { p.reconnect(); } catch (e) {} }
 });
 $('m-resume').addEventListener('click', netResume);
+// si el anfitrión recargó la página hace poco, vuelve solo a su sala (los invitados lo esperan unos 2 minutos)
+setTimeout(() => { const h = !NET.role && netHostGet(); if (h && Date.now() - h.t < 100000) netHostResume(h); }, 300);
 $('netre-x').addEventListener('click', () => { netSessClear(); netLost(''); toMenu(); });
 updResumeBtn();
 // pantalla completa (Android, PC y iPad; el iPhone no lo permite en el navegador)
