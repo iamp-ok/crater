@@ -158,6 +158,18 @@ h3{font-size:20px;margin:18px 0 8px;text-align:left;text-transform:uppercase;let
 .lv.done{border-color:rgba(159,191,90,.6)}
 .onjoin{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}.onjoin input{width:150px;height:48px;font:800 24px/1 inherit;text-align:center;letter-spacing:.2em;text-transform:uppercase;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:inherit}
 .oncode{display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px 0 10px}.oncode b{font-size:52px;letter-spacing:.25em;color:var(--acc2);line-height:1}.oncode small{opacity:.7}
+.gtabs{display:flex;gap:6px;margin:10px 0}.gtabs .tab{flex:1}
+.ggrp{margin:14px 0 6px;padding:8px 10px;border-radius:10px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 22%,transparent),transparent);border-left:5px solid var(--c);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ggrp b{font-size:20px;color:var(--c);text-transform:uppercase;letter-spacing:.04em}.ggrp .sqp{display:flex;align-items:center;gap:6px;font-size:14px;opacity:.9}.ggrp .sqp img{width:24px;height:24px}
+.gchars{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.gch{display:grid;grid-template-columns:72px 1fr;gap:8px;padding:8px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);text-align:left}
+.gch canvas{width:72px;height:72px;border-radius:8px;background:linear-gradient(#262a33,#121419)}
+.gch h4{margin:0;font-size:16px;color:var(--c)}.gch p{margin:2px 0 4px;font-size:12.5px;opacity:.75;line-height:1.25}
+.gpw{display:flex;gap:6px;align-items:flex-start;font-size:12.5px;line-height:1.25;margin-top:3px}.gpw img{width:22px;height:22px;flex:none;filter:drop-shadow(0 0 3px rgba(242,193,78,.7))}.gpw b{color:#ffe7a6}
+.gpw.sq b{color:#fff}
+.gsq{display:grid;grid-template-columns:56px 1fr;gap:10px;padding:10px;border-radius:10px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 20%,transparent),rgba(255,255,255,.03));border:1px solid color-mix(in srgb,var(--c) 50%,transparent);text-align:left;margin:6px 0}
+.gsq img{width:52px;height:52px}.gsq h4{margin:0;font-size:18px;color:#fff}.gsq p{margin:3px 0;font-size:14px;opacity:.85}.gsq small{font-size:12.5px;opacity:.7}
+.onname{width:100%;max-width:360px;font:inherit;font-size:18px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff}.onname.bad{border-color:#e8552a;box-shadow:0 0 0 2px rgba(232,85,42,.35)}
 .onroom{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;align-items:start}@media (max-width:760px){.onroom{grid-template-columns:1fr}}
 .onchat{display:flex;flex-direction:column}#on-chatlog{text-align:left;height:230px;overflow-y:auto;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:15px;line-height:1.35;display:flex;flex-direction:column;gap:3px}
 #on-chatlog p{margin:0;word-wrap:break-word}#on-chatlog p b{color:var(--c)}#on-chatlog p.sys{opacity:.6;font-style:italic;font-size:13px}
@@ -239,6 +251,7 @@ select option{background:#1a1d24;color:#fff}
       <button class="big" id="m-custom">Partida personalizada</button>
       <button class="big" id="m-online">🌐 Multijugador en línea</button>
       <button class="big" id="m-teams">Equipos y personajes</button>
+      <button class="big" id="m-guide">📖 Guía de personajes y poderes</button>
       <button class="big" id="m-help">Cómo jugar</button>
     </div>
     <p class="note">8 equipos con poderes propios: Guerreros Ki, Escuadrón Vengador, Liga Estelar, La Noche, Los Ruidosos y más. Multijugador en línea: en preparación.</p>
@@ -275,6 +288,7 @@ select option{background:#1a1d24;color:#fff}
   <div class="box wide">
     <h2>Multijugador en línea</h2>
     <div id="on-start-step">
+      <h3>Tu nombre</h3><input id="on-pname" class="onname" maxlength="16" placeholder="¿Cómo te llamás?" autocomplete="nickname">
       <h3>Tu equipo</h3><div id="on-teams" class="tgrid"></div>
       <div class="btns" style="margin-top:12px"><button class="big main" id="on-create">Crear sala</button></div>
       <div class="onjoin"><input id="on-code" maxlength="4" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters"><button class="big" id="on-join">Unirse a una sala</button></div>
@@ -305,6 +319,16 @@ select option{background:#1a1d24;color:#fff}
     <div class="grid2" id="c-rules"></div>
     <div id="cmsg"></div>
     <div class="row"><button class="big" id="c-back">Volver</button><button class="big main" id="c-go">Jugar</button></div>
+  </div>
+</section>
+
+<section id="guide" class="ov" hidden>
+  <div class="box wide">
+    <h2>Guía de personajes y poderes</h2>
+    <p class="sub">Cada personaje trae sus poderes. El poder de equipo depende de qué personajes tenga la mayoría del equipo, o del que elijas en Personalizaciones. Para armar un equipo propio, entrá a Equipos y personajes y combiná los que quieras.</p>
+    <div class="gtabs"><button class="tab on" data-g="chars">Personajes</button><button class="tab" data-g="squads">Poderes de equipo</button></div>
+    <div id="g-body"></div>
+    <div class="btns"><button class="big" id="g-teams">Armar mi equipo</button><button class="big main" id="g-back">Volver</button></div>
   </div>
 </section>
 
@@ -610,6 +634,7 @@ let save = { v: 4, unlocked: 1, rank: 0, best: 0, campTeam: 0, campSuper: true, 
 function mergeSave(s) {
   if (!s) return;
   if (s.unlocked > save.unlocked) save.unlocked = s.unlocked;
+  if (typeof s.player === 'string') save.player = s.player.slice(0, 16);
   if (typeof s.rank === 'number') { save.rank = clamp(s.rank, 0, 119); save.best = Math.max(save.rank, s.best || 0); }
   else if (s.unlocked > 1) save.rank = save.best = Math.min(119, s.unlocked - 1);
   if (Array.isArray(s.teams)) {
@@ -3514,7 +3539,7 @@ const humanAim = () => g && g.mode !== 'demo' && g.phase === 'aim' && g.cur && !
 const humanMove = () => g && g.mode !== 'demo' && (g.phase === 'aim' || g.phase === 'retreat') && g.cur && !g.teams[g.cur.team].ai && !paused && netMine(g.cur.team);
 
 /* ---------------- Pantallas ---------------- */
-const OVS = ['menu', 'levels', 'help', 'pause', 'end', 'teamsEd', 'custom', 'online'];
+const OVS = ['menu', 'levels', 'help', 'pause', 'end', 'teamsEd', 'custom', 'online', 'guide'];
 function show(id) { for (const o of OVS) $(o).hidden = o !== id; }
 function setPlaying(on) { $('hud').hidden = !on; $('ctl').hidden = !on; if (!on) { $('hint').hidden = true; $('picker').hidden = true; } }
 function startDemo() {
@@ -3828,6 +3853,30 @@ $('m-custom').addEventListener('click', () => { unlockAudio(); renderCustom(); }
 $('m-quick').addEventListener('click', () => { unlockAudio(); startQuick(); });
 $('m-teams').addEventListener('click', () => { renderTeamsEd(); show('teamsEd'); });
 $('m-help').addEventListener('click', () => show('help'));
+let guideTab = 'chars';
+function renderGuide() {
+  for (const b of document.querySelectorAll('.gtabs .tab')) b.classList.toggle('on', b.dataset.g === guideTab);
+  const D = DEFAULT_TEAMS(), seen = new Set(), body = $('g-body');
+  const pwLine = k => `<div class="gpw">${icoImg(k)}<span><b>★ ${esc(WEAPONS[k].n)}:</b> ${esc(WEAPONS[k].info)}</span></div>`;
+  const card = (cls, color) => { const C = CLASSES[cls], pws = allPowersOf(cls), q = SQUAD_OF_CLS[cls];
+    return `<div class="gch" style="--c:${color}"><canvas width="144" height="144" data-gc="${cls}" data-col="${color}"></canvas><div><h4>${esc(C.n)}</h4><p>${esc(C.skill.split('Poder')[0].trim())}</p>${pws.map(pwLine).join('')}</div></div>`; };
+  if (guideTab === 'chars') {
+    let h = '';
+    for (const q of SQUADS) { const T = D.find(t => SQUAD_BY_NAME[t.name] === q), col = T ? T.color : '#d4a017', list = Object.keys(CLASSES).filter(c => SQUAD_OF_CLS[c] === q && !seen.has(c)); list.forEach(c => seen.add(c)); if (!list.length) continue;
+      h += `<div class="ggrp" style="--c:${col}"><b>${esc(T ? T.name : WEAPONS[q].n)}</b><span class="sqp">${icoImg(q)}Poder de equipo: ${esc(WEAPONS[q].n)}</span></div><div class="gchars">${list.map(c => card(c, col)).join('')}</div>`; }
+    const rest = Object.keys(CLASSES).filter(c => !seen.has(c));
+    if (rest.length) h += `<div class="ggrp" style="--c:#9aa3ad"><b>Otros personajes</b></div><div class="gchars">${rest.map(c => card(c, '#9aa3ad')).join('')}</div>`;
+    body.innerHTML = h;
+    body.querySelectorAll('canvas[data-gc]').forEach(cv => { const x = cv.getContext('2d'); x.setTransform(2.6, 0, 0, 2.6, 72, 138); drawChar(x, cv.dataset.gc, cv.dataset.col, 1, 0, 0, null, null); });
+  } else {
+    body.innerHTML = SQUADS.map(k => { const T = D.find(t => SQUAD_BY_NAME[t.name] === k), col = T ? T.color : '#d4a017', who = Object.keys(SQUAD_OF_CLS).filter(c => SQUAD_OF_CLS[c] === k && CLASSES[c]).map(c => CLASSES[c].n);
+      return `<div class="gsq" style="--c:${col}">${icoImg(k)}<div><h4>${esc(WEAPONS[k].n)}</h4><p>${esc(WEAPONS[k].info)}</p><small>${T ? `Equipo original: <b style="color:${col}">${esc(T.name)}</b>. ` : ''}${who.length ? 'Lo activan: ' + esc(who.join(', ')) + '.' : ''}</small></div></div>`; }).join('') + '<p class="sub">Si en tu equipo hay mayoría de personajes de un grupo, te toca ese poder. También podés elegirlo a mano en Equipos y personajes, sección Personalizaciones.</p>';
+  }
+}
+$('m-guide').addEventListener('click', () => { renderGuide(); show('guide'); });
+document.querySelector('.gtabs').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; guideTab = b.dataset.g; renderGuide(); $('guide').scrollTop = 0; });
+$('g-back').addEventListener('click', () => show('menu'));
+$('g-teams').addEventListener('click', () => $('m-teams').click());
 $('help-back').addEventListener('click', () => show('menu'));
 $('lv-back').addEventListener('click', () => show('menu'));
 
@@ -3925,7 +3974,7 @@ function snapApply(txt) {
 }
 // --- eventos (sonido, partículas, terreno, carteles) que el anfitrión reenvía
 const R2 = v => typeof v === 'number' ? Math.round(v * 100) / 100 : v;
-function netEv(e) { if (NET.role === 'host' && g && g.mode === 'net' && !NET.replaying) NET.ev.push(e); }
+function netEv(e) { if (NET.role === 'host' && g && g.mode === 'net' && !NET.replaying) { NET.ev.push(e); if ((e[0] === 'c' || e[0] === 'b') && NET.terrLog) NET.terrLog.push(e); } }
 const _P = P, _tone = tone, _noiseHit = noiseHit, _voice = voice, _dist = dist, _carve = carve, _build = build, _banner = banner, _playSquadAudio = playSquadAudio, _stopCustom = stopCustom, _fire = fire, _jumpKind = jumpKind;
 P = (...a) => { if (a[7] !== 'mote') netEv(['P', a.map(R2)]); return _P(...a); };
 tone = (...a) => { netEv(['t', a.map(R2)]); return _tone(...a); };
@@ -3968,9 +4017,20 @@ function netHostSend() {
 }
 function netOnHostMsg(c, m) {
   c.seen = performance.now(); if (m.t === 'ping') return;
-  if (m.t === 'hello') { const first = !c.team; c.team = m.team; c.pname = m.team.name; c.ready = false; if (first) { c.send({ t: 'chatlog', l: NET.chat.slice(-40) }); netChatAdd({ sys: 1, m: m.team.name + ' entró a la sala' }, true); } netLobbyUpdate(); return; }
+  if (m.t === 'hello' && g && g.mode === 'net' && NET.cfg) {
+    const pn = String(m.pname || m.team.name).slice(0, 16), old = NET.conns.find(o => o !== c && o.pname === pn && (o.teams || []).length);
+    if (old) netDrop(old);
+    c.team = m.team; c.pname = pn; c.ready = true; c.seen = performance.now(); c.teams = NET.left[pn] || []; delete NET.left[pn];
+    for (const ti of c.teams) if (g.teams[ti]) g.teams[ti].ai = false;
+    c.send({ t: 'chatlog', l: NET.chat.slice(-40) });
+    c.send({ t: 'start', cfg: NET.cfg, mine: c.teams, terr: NET.terrLog || [] });
+    netChatAdd({ sys: 1, m: pn + (c.teams.length ? ' volvió a la partida' : ' entró a mirar la partida') }, true);
+    _banner(pn + (c.teams.length ? ' volvió a la partida' : ' está mirando'), c.team.color);
+    return;
+  }
+  if (m.t === 'hello') { const first = !c.team; c.team = m.team; c.pname = String(m.pname || m.team.name).slice(0, 16); c.ready = false; if (first) { c.send({ t: 'chatlog', l: NET.chat.slice(-40) }); netChatAdd({ sys: 1, m: c.pname + ' (' + m.team.name + ') entró a la sala' }, true); } netLobbyUpdate(); return; }
   if (m.t === 'ready') { c.ready = !!m.v; netLobbyUpdate(); return; }
-  if (m.t === 'chat') { if (c.team && typeof m.m === 'string' && m.m.trim()) netChatAdd({ n: c.team.name, c: c.team.color, m: m.m.slice(0, 200) }, true); return; }
+  if (m.t === 'chat') { if (c.team && typeof m.m === 'string' && m.m.trim()) netChatAdd({ n: c.pname, c: c.team.color, m: m.m.slice(0, 200) }, true); return; }
   if (!g || g.mode !== 'net' || !g.cur) return;
   const ti = g.cur.team; if (!(c.teams || []).includes(ti)) return;
   const u = g.cur, T = g.teams[ti];
@@ -3984,7 +4044,7 @@ function netOnGuestMsg(m) {
   if (m.t === 'chat') { netChatAdd(m.e); return; }
   if (m.t === 'room') { netToRoom(false); return; }
   if (m.t === 'chatlog') { NET.chat = m.l || []; netChatRender(); return; }
-  if (m.t === 'start') { NET.mine = m.mine; NET.shownEnd = false; NET.lastRecv = performance.now(); launch(m.cfg); return; }
+  if (m.t === 'start') { NET.mine = m.mine; NET.shownEnd = false; NET.lastRecv = performance.now(); launch(m.cfg); if (m.terr && m.terr.length) netReplay(m.terr); return; }
   if (m.t === 's' && g && g.mode === 'net') { NET.lastRecv = performance.now(); netReplay(m.e || []); snapApply(m.s); }
 }
 let guestInT = 0;
@@ -4008,17 +4068,17 @@ function guestTick(dt) {
     guestInT += dt; if (guestInT > .05) { guestInT = 0; const T = g.teams[u.team]; netSend({ t: 'in', i: { l: hold.l, r: hold.r, j: hold.j, ArrowLeft: keys.ArrowLeft, ArrowRight: keys.ArrowRight, ArrowUp: keys.ArrowUp, Enter: keys.Enter }, a: { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt }, sel: T.sel, fuse: T.fuse }); }
   }
   if (g.phase === 'over') { g.overT = (g.overT || 0) + dt; if (g.overT > 1.6 && !NET.shownEnd) { NET.shownEnd = true; showEnd(); } }
-  if (NET.lastRecv && performance.now() - NET.lastRecv > 8000) { NET.lastRecv = 0; netLost('Se perdió la conexión con el anfitrión.'); }
+  if (NET.lastRecv && performance.now() - NET.lastRecv > 15000) { NET.lastRecv = 0; netLost('Se perdió la conexión con la sala. Tocá Unirse con el mismo nombre para volver a tu equipo.'); }
 }
 // --- sala
 function netTeamDef() { const T = save.teams[NET.myTeam]; return { ...JSON.parse(JSON.stringify(T)), squad: squadOf(T) }; }
 function netLobbyUpdate() {
-  NET.players = [{ name: save.teams[NET.myTeam].name, color: save.teams[NET.myTeam].color, host: true, ready: true }, ...NET.conns.filter(c => c.open && c.team).map(c => ({ name: c.team.name, color: c.team.color, ready: !!c.ready })), ...NET.bots.map((b, i) => ({ name: save.teams[b.t].name, color: save.teams[b.t].color, bot: b.ai, bi: i }))];
+  NET.players = [{ name: netPName(), team: save.teams[NET.myTeam].name, color: save.teams[NET.myTeam].color, host: true, ready: true }, ...NET.conns.filter(c => c.open && c.team).map(c => ({ name: c.pname, team: c.team.name, color: c.team.color, ready: !!c.ready })), ...NET.bots.map((b, i) => ({ name: save.teams[b.t].name, color: save.teams[b.t].color, bot: b.ai, bi: i }))];
   netLobbyRender(); netBroadcast({ t: 'lobby', players: NET.players });
 }
 function netLobbyRender() {
   const AIN = { facil: 'IA fácil', normal: 'IA normal', dificil: 'IA difícil', experta: 'IA experta' };
-  $('on-players').innerHTML = NET.players.map(p => `<div class="onp" style="--c:${p.color}"><b>${esc(p.name)}</b><small>${p.host ? 'anfitrión' : p.bot ? AIN[p.bot] || 'IA' : 'invitado'}</small><span class="st ${p.ready || p.bot ? 'ok' : ''}">${p.ready || p.bot ? '✓ Listo' : 'Preparándose…'}</span>${p.bot && NET.role === 'host' ? `<button class="x" data-bi="${p.bi}" aria-label="Quitar">✕</button>` : ''}</div>`).join('') || '<p class="sub">Conectando…</p>';
+  $('on-players').innerHTML = NET.players.map(p => `<div class="onp" style="--c:${p.color}"><b>${esc(p.name)}</b><small>${p.bot ? AIN[p.bot] || 'IA' : esc(p.team || '') + (p.host ? ' · anfitrión' : '')}</small><span class="st ${p.ready || p.bot ? 'ok' : ''}">${p.ready || p.bot ? '✓ Listo' : 'Preparándose…'}</span>${p.bot && NET.role === 'host' ? `<button class="x" data-bi="${p.bi}" aria-label="Quitar">✕</button>` : ''}</div>`).join('') || '<p class="sub">Conectando…</p>';
   const host = NET.role === 'host', few = NET.players.length < 2, notReady = NET.players.filter(p => !p.ready && !p.bot);
   $('on-botrow').hidden = !host || NET.players.length >= 6;
   $('on-readyrow').hidden = NET.role !== 'guest'; $('on-ready').classList.toggle('on', NET.ready); $('on-ready').textContent = NET.ready ? '✓ Listo (tocá para cancelar)' : 'Estoy listo';
@@ -4027,12 +4087,15 @@ function netLobbyRender() {
 }
 const ON_RULES = [['map', 'Mapa', RULES.find(r => r.k === 'map').o], ['time', 'Tiempo por turno', RULES.find(r => r.k === 'time').o], ['size', 'Integrantes por equipo', [['2', '2'], ['3', '3'], ['4', '4'], ['6', '6']]], ['hp', 'Vida inicial', RULES.find(r => r.k === 'hp').o]];
 function renderOnline() {
-  $('on-teams').innerHTML = save.teams.map((t, i) => teamCard(i, i === NET.myTeam)).join(''); drawPreviewsIn($('on-teams'));
+  $('on-pname').value = save.player || ''; $('on-teams').innerHTML = save.teams.map((t, i) => teamCard(i, i === NET.myTeam)).join(''); drawPreviewsIn($('on-teams'));
   $('on-rules').innerHTML = ON_RULES.map(([k, n, o]) => `<label class="fld">${n}<select data-r="${k}">${o.map(([v, l]) => `<option value="${v}" ${NET.rules[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`).join('');
   $('on-start-step').hidden = !!NET.role; $('on-room').hidden = !NET.role; $('on-hostopts').hidden = NET.role !== 'host'; $('on-wait').hidden = true;
   $('on-roomcode').textContent = NET.code; netLobbyRender(); netChatRender(); show('online');
 }
+const netPName = () => (save.player || '').trim() || 'Jugador';
+function netNeedName() { const inp = $('on-pname'), v = inp.value.trim(); if (!v) { inp.classList.add('bad'); inp.focus(); netMsg('Escribí tu nombre para que tus amigos sepan quién sos.'); return true; } inp.classList.remove('bad'); save.player = v.slice(0, 16); persist(); return false; }
 function netCreate() {
+  if (!NET.role && netNeedName()) return;
   netLeave(); unlockAudio(); NET.role = 'host'; NET.code = Array.from({ length: 4 }, () => ROOM_CH[Math.random() * ROOM_CH.length | 0]).join(''); NET.conns = []; netMsg('Creando la sala…'); renderOnline();
   netOpenHost(NET.code, c => {
     c.on('open', () => { NET.conns.push(c); });
@@ -4041,20 +4104,21 @@ function netCreate() {
   }, () => { netMsg(''); netLobbyUpdate(); }, e => { if (e === 'dup') return netCreate(); netMsg('No se pudo crear la sala: ' + e); NET.role = null; renderOnline(); });
 }
 function netJoin() {
+  if (netNeedName()) return;
   const code = $('on-code').value.trim().toUpperCase(); if (code.length !== 4) return netMsg('El código tiene 4 letras.');
   netLeave(); unlockAudio(); NET.role = 'guest'; NET.code = code; NET.players = []; netMsg('Buscando la sala…'); renderOnline();
-  netOpenGuest(code, c => { NET.host = c; netMsg(''); c.on('data', netOnGuestMsg); c.on('close', () => netLost('El anfitrión cerró la sala.')); c.send({ t: 'hello', team: netTeamDef() }); }, e => { NET.role = null; netMsg(e); renderOnline(); });
+  netOpenGuest(code, c => { NET.host = c; netMsg(''); c.on('data', netOnGuestMsg); c.on('close', () => netLost(g && g.mode === 'net' ? 'Se cortó la conexión con la sala. Tocá Unirse con el mismo nombre para volver a tu equipo.' : 'El anfitrión cerró la sala.')); c.send({ t: 'hello', team: netTeamDef(), pname: netPName() }); }, e => { NET.role = null; netMsg(e); renderOnline(); });
 }
 function netDrop(c) {
   if (!NET.conns.includes(c)) return; NET.conns = NET.conns.filter(x => x !== c); try { c.close(); } catch (e) {}
-  if (g && g.mode === 'net') { for (const ti of c.teams || []) if (g.teams[ti]) { g.teams[ti].ai = true; g.teams[ti].err = 6; g.teams[ti].perr = .07; } _banner((c.team ? c.team.name : 'Un jugador') + ' se desconectó: lo maneja la IA', '#d4a017'); }
-  else { if (c.team) netChatAdd({ sys: 1, m: c.team.name + ' salió de la sala' }, true); netLobbyUpdate(); }
+  if (g && g.mode === 'net') { if (c.pname && (c.teams || []).length) NET.left[c.pname] = c.teams; for (const ti of c.teams || []) if (g.teams[ti]) { g.teams[ti].ai = true; g.teams[ti].err = 6; g.teams[ti].perr = .07; } _banner((c.pname || 'Un jugador') + ' se desconectó: lo maneja la IA', '#d4a017', 'Si vuelve a entrar a la sala con el mismo nombre, recupera su equipo'); }
+  else { if (c.team) netChatAdd({ sys: 1, m: c.pname + ' salió de la sala' }, true); netLobbyUpdate(); }
 }
 function netToRoom(host) {
   if (host) { if (NET.role !== 'host') return; for (const c of NET.conns) c.ready = false; netBroadcast({ t: 'room' }); }
   NET.ready = false; NET.shownEnd = false; NET.lastRecv = 0; stopCustom(); setPlaying(false); startDemo(); renderOnline(); if (host) netLobbyUpdate();
 }
-function netLost(msg) { const inGame = g && g.mode === 'net'; netLeave(); if (inGame) { setPlaying(false); startDemo(); } renderOnline(); netMsg(msg); }
+function netLost(msg) { const inGame = g && g.mode === 'net', code = NET.code; netLeave(); if (code) $('on-code').value = code; if (inGame) { setPlaying(false); startDemo(); } renderOnline(); netMsg(msg); }
 function netLeave() { try { for (const c of NET.conns) c.close(); if (NET.host) NET.host.close(); } catch (e) {} try { NET.peer && NET.peer.destroy(); } catch (e) {} Object.assign(NET, { bots: [], chat: [], ready: false, role: null, peer: null, conns: [], host: null, players: [], mine: [], ev: [], remote: null, code: '' }); }
 function netStartGame() {
   if (NET.role !== 'host') return;
@@ -4070,7 +4134,7 @@ function netStartGame() {
   NET.mine = [0]; for (const c of NET.conns) { c.teams = []; c.seen = performance.now(); }
   who.forEach((c, i) => { if (c && c !== 'bot') c.teams.push(i); });
   for (const c of NET.conns) if (c.open && c.team) c.send({ t: 'start', cfg, mine: c.teams });
-  NET.ev = []; NET.shownEnd = false; launch(cfg);
+  NET.ev = []; NET.shownEnd = false; NET.cfg = cfg; NET.left = {}; NET.terrLog = null; launch(cfg); NET.terrLog = []; NET.ev = [];
 }
 $('m-online').addEventListener('click', () => { unlockAudio(); netMsg(''); renderOnline(); });
 $('on-teams').addEventListener('click', e => { const b = e.target.closest('.tcard'); if (!b) return; NET.myTeam = +b.dataset.t; for (const c of $('on-teams').children) c.classList.toggle('on', c === b); });
@@ -4080,10 +4144,11 @@ $('on-join').addEventListener('click', netJoin);
 $('on-code').addEventListener('keydown', e => { if (e.key === 'Enter') netJoin(); });
 $('on-go').addEventListener('click', netStartGame);
 setInterval(() => { if (NET.role === 'guest') netSend({ t: 'ping' }); }, 2000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && NET.role === 'guest' && NET.lastRecv) NET.lastRecv = performance.now(); });
 function netChatAdd(e, bcast) { NET.chat.push(e); if (NET.chat.length > 100) NET.chat.shift(); if (bcast && NET.role === 'host') netBroadcast({ t: 'chat', e }); netChatRender(); if (!e.sys && $('online').hidden === false) tone(880, 1180, .06, 'sine', .03); }
 function netChatRender() { const log = $('on-chatlog'); log.innerHTML = NET.chat.map(e => e.sys ? `<p class="sys">${esc(e.m)}</p>` : `<p style="--c:${e.c}"><b>${esc(e.n)}:</b> ${esc(e.m)}</p>`).join('') || '<p class="sys">Todavía no hay mensajes. ¡Saludá!</p>'; log.scrollTop = log.scrollHeight; }
 $('on-chatform').addEventListener('submit', e => { e.preventDefault(); const inp = $('on-chatin'), m = inp.value.trim(); if (!m || !NET.role) return; inp.value = '';
-  if (NET.role === 'host') { const T = save.teams[NET.myTeam]; netChatAdd({ n: T.name, c: T.color, m }, true); } else netSend({ t: 'chat', m }); });
+  if (NET.role === 'host') { const T = save.teams[NET.myTeam]; netChatAdd({ n: netPName(), c: T.color, m }, true); } else netSend({ t: 'chat', m }); });
 $('on-ready').addEventListener('click', () => { if (NET.role !== 'guest') return; NET.ready = !NET.ready; netSend({ t: 'ready', v: NET.ready }); netLobbyRender(); });
 $('on-addbot').addEventListener('click', () => { if (NET.role !== 'host' || NET.players.length >= 6) return; NET.bots.push({ t: +$('on-botteam').value, ai: $('on-botai').value }); netLobbyUpdate(); });
 $('on-players').addEventListener('click', e => { const b = e.target.closest('[data-bi]'); if (!b || NET.role !== 'host') return; NET.bots.splice(+b.dataset.bi, 1); netLobbyUpdate(); });
