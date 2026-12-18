@@ -479,11 +479,11 @@ const WEAPONS = {
   artilleria:  { c: 'Ataques aéreos', n: 'Artillería', type: 'air', tgt: 1, count: 10, spread: 170, bomb: 'obus', ammo: 1, info: '10 obuses caen alrededor del objetivo.' },
   aereo:       { c: 'Ataques aéreos', n: 'Lluvia de bombas', type: 'air', tgt: 1, count: 5, spread: 70, bomb: 'bomba', ammo: 1, info: '5 bombas caen en fila sobre el objetivo.' },
   rata:        { c: 'Bizarras', n: 'Rata de cuerda', type: 'walker', fuse: 7, r: 58, d: 55, ammo: 2, info: 'Una rata mecánica que corre por el suelo, salta obstáculos y explota al tocar a alguien.' },
-  pato:        { c: 'Bizarras', n: 'Pato de goma', type: 'proj', pow: 1, fuse: 1, bounce: .88, erratic: 1, cluster: 4, clusterK: 'patito', r: 40, d: 34, ammo: 2, info: 'Rebota como loco y al explotar suelta 4 patitos explosivos.' },
+  pato:        { c: 'Bizarras', n: 'Pato de goma', type: 'proj', pow: 1, fuse: 1, contactOpt: 1, bounce: .88, erratic: 1, cluster: 4, clusterK: 'patito', r: 40, d: 34, ammo: 2, info: 'Explota al tocar algo (o con el tiempo que elijas) y suelta 4 patitos que estallan al contacto.' },
   lavarropas:  { c: 'Bizarras', n: 'Lavarropas', type: 'proj', pow: 1, spd: .75, shrap: 12, r: 62, d: 48, ammo: 2, info: 'Un lavarropas que estalla en una lluvia de esquirlas de metal.' },
   vinilo:      { c: 'Bizarras', n: 'Disco asesino', type: 'saw', d: 30, ammo: 2, info: 'Un disco afilado que rebota en las paredes cortando terreno y enemigos.' },
   iman:        { c: 'Bizarras', n: 'Imán bomba', type: 'proj', pow: 1, magnet: 2, pull: 330, rad: 230, r: 60, d: 48, ammo: 2, info: 'Se pega donde cae, atrae a todos durante 2 s y explota.' },
-  agujero:     { c: 'Bizarras', n: 'Agujero negro', type: 'proj', pow: 1, spd: .8, magnet: 2.6, hole: 1, pull: 520, rad: 290, r: 55, d: 34, ammo: 1, act2: 1, info: 'Se abre al tocar algo, o en el aire si volvés a tocar Fuego: traga terreno y arrastra a todos antes de estallar.' },
+  agujero:     { c: 'Bizarras', n: 'Agujero negro', type: 'proj', pow: 1, spd: .8, magnet: 2.6, hole: 1, pull: 520, rad: 290, r: 95, d: 55, ammo: 1, act2: 1, info: 'Se abre al tocar algo, o en el aire si volvés a tocar Fuego: traga terreno y arrastra a todos antes de estallar.' },
   gas:         { c: 'Bizarras', n: 'Gas tóxico', type: 'proj', pow: 1, fuse: 1, bounce: .4, gas: 1, r: 18, d: 6, ammo: 2, info: 'Libera una nube verde. Quien la respira queda envenenado y pierde vida al empezar sus turnos.' },
   abejas:      { c: 'Bizarras', n: 'Colmena furiosa', type: 'proj', pow: 1, bees: 12, r: 22, d: 10, ammo: 2, info: 'Al romperse suelta 12 abejas que persiguen al enemigo y pican.' },
   saltarina:   { c: 'Bizarras', n: 'Mina saltarina', type: 'mine', jump: 1, r: 64, d: 58, ammo: 2, info: 'Cuando alguien se acerca salta a la altura del pecho y explota.' },
@@ -497,7 +497,7 @@ const WEAPONS = {
   bombo:       { c: 'Bizarras', n: 'Bombo de murga', type: 'wave', rad: 210, d: 26, knock: 640, ammo: 2, info: 'Un golpe de bombo que manda una onda alrededor y empuja a todos.' },
   saxo:        { c: 'Bizarras', n: 'Saxo', type: 'volley', count: 6, shot: 'nota', v: 520, ammo: 2, info: 'Lanza una ráfaga de notas musicales que ondulan y explotan.' },
   platillos:   { c: 'Bizarras', n: 'Choque de platillos', type: 'wave', rad: 150, d: 30, knock: 560, ammo: 3, info: 'Un choque de platillos ensordecedor que empuja a los de alrededor.' },
-  llama:       { c: 'Bizarras', n: 'Llama justiciera', type: 'proj', pow: 1, llama: 1, r: 78, d: 70, ammo: 1, info: 'La lanzás, tocás Fuego otra vez y sale volando. Manejala con ◀ ▶ (o las flechas) hasta el impacto.' },
+  llama:       { c: 'Bizarras', n: 'Llama justiciera', type: 'proj', pow: 1, llama: 1, r: 78, d: 70, ammo: 1, info: 'La lanzás, tocás Fuego otra vez y sale volando. Manejala con ◀ ▶ (o las flechas) hasta el impacto: vuela 10 s.' },
   gnomo:       { c: 'Bizarras', n: 'Gnomo de jardín', type: 'proj', pow: 1, spd: .8, fuse: 1, fuseFix: 4, bounce: .25, unitHit: 0, r: 110, d: 80, ammo: 1, info: 'Un gnomo de cerámica de sonrisa inquietante. Explosión enorme a los 4 s.' },
   escopeta:    { c: 'Disparo', n: 'Escopeta', type: 'scan', r: 14, d: 27, ammo: 4, info: 'Dos disparos rectos por turno.' },
   rayo:        { c: 'Disparo', n: 'Rayo', type: 'beam', d: 48, ammo: 2, info: 'Línea recta que perfora el terreno.' },
@@ -576,7 +576,7 @@ const WEAPONS = {
   mini:        { hidden: 1, r: 26, d: 22 },
   kibola:      { hidden: 1, r: 24, d: 15 },
   flechita:    { hidden: 1, r: 20, d: 15 },
-  patito:      { hidden: 1, fuse: 1, bounce: .7, r: 28, d: 22 },
+  patito:      { hidden: 1, fuse: 1, contact: 1, bounce: .7, r: 28, d: 22 },
   esquirla:    { hidden: 1, r: 10, d: 9 },
   abeja:       { hidden: 1, r: 0, d: 4 },
   bomba:       { hidden: 1, wind: 1, r: 42, d: 36 },
@@ -2297,7 +2297,7 @@ function updProj(dt) {
       p.fly -= dt; const turn = ((hold.r || keys.ArrowRight ? 1 : 0) - (hold.l || keys.ArrowLeft ? 1 : 0)) * 3.4;
       p.ang += turn * dt; p.vx = Math.cos(p.ang) * 340; p.vy = Math.sin(p.ang) * 340;
       if (Math.random() < .8) P(p.x - Math.cos(p.ang) * 14, p.y - Math.sin(p.ang) * 14, (Math.random() - .5) * 40, (Math.random() - .5) * 40, .5, 2.2, Math.random() < .5 ? '#ffd86b' : '#c8402f', 'spark');
-      if (p.fly < 2.5 && ((p.fly * 4) | 0) !== p.fb) { p.fb = (p.fly * 4) | 0; sfx.tick(); }
+      if (p.fly < 5) { const q = p.fly < 2 ? (p.fly * 4) | 0 : Math.ceil(p.fly) + 100; if (q !== p.fb) { p.fb = q; sfx.tick(); } }
       if (p.fly <= 0 || p.y < -600) { impact(p, p.x, p.y); continue; }
     }
     if (p.magT != null) {
@@ -2305,7 +2305,7 @@ function updProj(dt) {
       for (const u of g.units) { if (!u.alive) continue; const dx = p.x - u.x, dy = p.y - (u.y - CY), L = Math.hypot(dx, dy); if (L > w.rad || L < 10) continue; const f = w.pull * (1 - L / w.rad) * dt * 2.2; u.vx = clamp(u.vx + dx / L * f, -380, 380); u.vy = clamp(u.vy + dy / L * f - (u.air ? 0 : 80), -380, 380); u.air = true; u.noFall = true; }
       if (w.hole) { if (Math.random() < .5) carve(p.x + (Math.random() - .5) * 20, p.y + (Math.random() - .5) * 20, 6 + sp * 30, false); for (let i = 0; i < 3; i++) { const a = Math.random() * 6.283, d = 60 + Math.random() * 120; P(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, -Math.cos(a) * d * 2 - Math.sin(a) * 120, -Math.sin(a) * d * 2 + Math.cos(a) * 120, .45, 1.6, i ? '#c9b8ff' : '#ffffff', 'spark'); } g.shake = Math.max(g.shake, 3); }
       else if (Math.random() < .5) P(p.x, p.y, (Math.random() - .5) * 200, (Math.random() - .5) * 200, .2, 1.2, '#9fd0ff', 'spark');
-      if (p.magT <= 0) { p.magT = null; impact(p, p.x, p.y); continue; }
+      if (p.magT <= 0) { p.magT = null; if (w.hole) { g.shake += 14; g.flash = Math.max(g.flash, .7); sfx.hum(); for (let i = 0; i < 60; i++) { const a = Math.random() * 6.283, sp = 200 + Math.random() * 500; P(p.x, p.y, Math.cos(a) * sp, Math.sin(a) * sp, .8, 2.5, i % 3 ? '#c9b8ff' : '#ffffff', 'spark'); } } impact(p, p.x, p.y); continue; }
     } else if (p.stuck) {
       if (p.stuckU) { if (p.stuckU.alive) { p.x = p.stuckU.x + p.ox; p.y = p.stuckU.y + p.oy; } else p.stuck = false; }
       else if (!sol(p.x, p.y + 2) && !sol(p.x + 2, p.y) && !sol(p.x - 2, p.y) && !sol(p.x, p.y - 2)) p.stuck = false;
@@ -3800,6 +3800,7 @@ function drawLabels(sh) {
     }
   }
   ctx.font = `800 15px ${FONT}`; ctx.lineWidth = 3.5;
+  for (const p of g.proj) if (p.k === 'llama' && p.fly && p.fly <= 5 && !p.dead) { const [sx, sy] = toScreen(p.x, p.y, sh), n = Math.ceil(p.fly); ctx.save(); ctx.font = `800 ${n <= 2 ? 22 : 17}px ${FONT}`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,8,6,.9)'; ctx.strokeText(n, sx, sy - 22); ctx.fillStyle = n <= 2 ? '#ff6a4a' : '#ffd35a'; ctx.fillText(n, sx, sy - 22); ctx.restore(); }
   for (const p of g.proj) if ((WEAPONS[p.k].fuse || p.k === 'dinamita') && !p.dead && !p.contact && p.choir == null) { const [sx, sy] = toScreen(p.x, p.y, sh); ctx.strokeText(Math.ceil(p.fuse), sx, sy - 14); ctx.fillStyle = '#fff'; ctx.fillText(Math.ceil(p.fuse), sx, sy - 14); }
   for (const t of g.texts) { const [sx, sy] = toScreen(t.x, t.y, sh); ctx.font = `800 ${t.small ? 16 : 22}px ${FONT}`; ctx.lineWidth = 4; ctx.globalAlpha = Math.min(1, t.life); ctx.strokeText(t.t, sx, sy); ctx.fillStyle = t.c; ctx.fillText(t.t, sx, sy); }
   ctx.globalAlpha = 1;
@@ -3896,7 +3897,7 @@ function llamaAct(remoteTeam) {
   if (remoteTeam == null) { if (g.teams[ti].ai || !netMine(ti)) return false; if (NET.role === 'guest' && g.mode === 'net') { netSend({ t: 'act' }); return true; } }
   else if (remoteTeam !== ti) return false;
   if (p.k !== 'llama') { p.vx = p.vy = 0; p.ng = 1; p.magT = WEAPONS[p.k].magnet; sfx.hum(); g.shake += 3; return true; }
-  p.fly = 7; p.ang = Math.atan2(p.vy, p.vx); p.vy0 = 0;
+  p.fly = 10; p.ang = Math.atan2(p.vy, p.vx); p.vy0 = 0;
   tone(520, 760, .18, 'sawtooth', .05); setTimeout(() => tone(700, 560, .3, 'sawtooth', .05), 140);
   banner('¡Llama justiciera!', '#c8402f', 'Manejala con ◀ ▶ o las flechas');
   return true;
@@ -4287,7 +4288,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '40';
+const BUILD = '41';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
