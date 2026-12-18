@@ -248,6 +248,7 @@ select option{background:#1a1d24;color:#fff}
     <button id="bp" class="pad pwr" hidden aria-label="Poder especial"><img id="pico" alt=""><small>PODER</small></button>
     <button id="bw" class="wpn"><img id="wico" class="wico" alt=""><span><b id="wname">Bazuca</b><small id="wammo">∞</small></span></button>
     <div id="pm" role="slider" aria-label="Potencia" aria-valuemin="0" aria-valuemax="100"><i id="pmfill"></i><span id="pmtxt">60%</span></div>
+    <button id="bdrop" class="pad small dropb" hidden title="Dejarlo a tus pies (tecla D)">Dejar</button>
     <button id="bf" class="fire">Fuego</button>
   </div>
 </div>
@@ -1545,6 +1546,8 @@ function afterUse(T, k) { if (!(T.ammo[k] > 0)) T.sel = 'cohete'; g.cur.tgt = nu
 function muzzle(u, a) { return [u.x + Math.cos(a) * 18, u.y - SH + Math.sin(a) * 18]; }
 // al disparar, el que dispara tiene 3 s para escapar mientras el arma vuela (salvo las que se manejan en el aire)
 const ESC_T = 3;
+const canDepo = k => { const w = WEAPONS[k]; return !!w && ((w.type === 'proj' && (w.fuse || w.contactOpt)) || w.type === 'walker'); };
+function depoFire() { if (!humanAim() || !canDepo(g.teams[g.cur.team].sel)) return; g.charge = null; g.depo = true; try { fire(); } finally { g.depo = false; } }
 function fire() {
   if (g.phase !== 'aim') return;
   const u = g.cur, T = g.teams[u.team], k = T.sel, w = WEAPONS[k];
@@ -1567,6 +1570,8 @@ function fireCore() {
       const v = u.pow * MAXV * (w.spd || 1);
       const p = { k, x: mx, y: my, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, owner: u, fuse: w.fuse ? (w.fuseFix || fuseOf(T, w) || 9) : 0, contact: w.contactOpt && !fuseOf(T, w) ? 1 : 0, dm, rm, fd, rot: 0 };
       if (w.homing) p.target = nearestFoe(u, u.x, u.y);
+      // "Dejar": queda apoyado a tus pies con su mecha (si era de contacto, 3 s)
+      if (g.depo) { p.x = u.x + u.face * 10; p.y = u.y - 12; p.vx = u.face * 25; p.vy = -30; if (p.contact || !p.fuse) { p.contact = 0; p.fuse = w.fuseFix || 3; } p.depo = 1; }
       g.proj.push(p); g.phase = 'fly';
       for (let i = 0; i < 14; i++) P(mx, my, Math.cos(a + (Math.random() - .5)) * 160, Math.sin(a + (Math.random() - .5)) * 160, .4, 2, '#ffd9a0', 'spark');
       for (let i = 0; i < 6; i++) P(mx, my, Math.cos(a) * 40 + (Math.random() - .5) * 40, Math.sin(a) * 40 + (Math.random() - .5) * 40, 1, 6, '#4a423b', 'smoke', -10, 10);
@@ -3918,7 +3923,7 @@ function updateHud() {
   $('pm').classList.toggle('dim', !(human && usesPow(T.sel)));
   if (g.cur) { const pc = Math.round(g.cur.pow * 100); setTxt('pmtxt', pc + '%'); const h = pc + '%'; if (hudCache.pmh !== h) { hudCache.pmh = h; $('pmfill').style.height = h; $('pm').setAttribute('aria-valuenow', pc); } }
   $('bf').classList.toggle('down', !!g.charge);
-  setTxt('bj', g.cur && g.cur.rope ? 'Subir' : T && T.sel === 'viga' && human ? 'Girar' : g.cur && g.cur.jet > 0 ? 'Impulso' : 'Salto'); { const rp = !!(g.cur && g.cur.rope); if ($('bdn').hidden === rp) $('bdn').hidden = !rp; }
+  setTxt('bj', g.cur && g.cur.rope ? 'Subir' : T && T.sel === 'viga' && human ? 'Girar' : g.cur && g.cur.jet > 0 ? 'Impulso' : 'Salto'); { const rp = !!(g.cur && g.cur.rope); if ($('bdn').hidden === rp) $('bdn').hidden = !rp; const dp = !!(humanAim() && T && canDepo(T.sel)); if ($('bdrop').hidden === dp) $('bdrop').hidden = !dp; }
 }
 function updateWeaponBtn() {
   if (!g || !g.cur) return;
@@ -4271,7 +4276,7 @@ function jumpRelease() {
   JT.last = performance.now();
   JT.tap = setTimeout(() => { JT.tap = 0; if (humanMove()) jumpKind(g.cur, 'fwd'); }, 200);
 }
-holdBtn('bj', 'j', jumpPress); holdBtn('bdn', 'dn');
+holdBtn('bj', 'j', jumpPress); holdBtn('bdn', 'dn'); $('bdrop').addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); depoFire(); });
 $('bj').addEventListener('pointerup', jumpRelease); $('bj').addEventListener('pointercancel', jumpRelease);
 function startCharge() {
   if (!humanAim() || g.charge) return;
@@ -4355,6 +4360,7 @@ addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   keys[e.code] = true;
   if (e.code === 'Space' && !e.repeat && llamaAct()) { e.preventDefault(); return; }
+  if (e.code === 'KeyD' && !e.repeat && humanAim()) { depoFire(); return; }
   if (!humanMove()) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault();
   if (e.code === 'Space' && !e.repeat) startCharge();
@@ -4377,7 +4383,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '45';
+const BUILD = '46';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
@@ -4472,7 +4478,7 @@ function netReplay(list) {
   } } catch (er) { netReportErr(e[0], er); } } } finally { NET.replaying = false; }
 }
 // --- invitado: disparo y saltos van al anfitrión
-fire = () => { if (NET.role === 'guest' && g && g.mode === 'net') { if (!humanAim()) return; const u = g.cur, T = g.teams[u.team]; netSend({ t: 'fire', a: { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt }, sel: T.sel, fuse: T.fuse, cf: T.cfuse }); g.charge = null; return; } return _fire(); };
+fire = () => { if (NET.role === 'guest' && g && g.mode === 'net') { if (!humanAim()) return; const u = g.cur, T = g.teams[u.team]; netSend({ t: 'fire', dep: g.depo ? 1 : 0, a: { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt }, sel: T.sel, fuse: T.fuse, cf: T.cfuse }); g.charge = null; return; } return _fire(); };
 jumpKind = (u, kind) => { if (NET.role === 'guest' && g && g.mode === 'net') { if (humanMove()) netSend({ t: 'jump', k: kind }); return; } return _jumpKind(u, kind); };
 // el canal JSON de PeerJS descarta en silencio los mensajes de más de ~16 KB (así se perdían cráteres): se parten en trozos
 const NET_PART = 4000;
@@ -4533,7 +4539,7 @@ function netOnHostMsg(c, m) {
   const ti = g.cur.team; if (!(c.teams || []).includes(ti)) return;
   const u = g.cur, T = g.teams[ti];
   if (m.t === 'in') { NET.remote = { team: ti, i: m.i, at: performance.now() }; if (g.phase === 'aim') { if (m.a) { if (!(m.i && (m.i.l || m.i.r || m.i.ArrowLeft || m.i.ArrowRight))) u.face = m.a.face; u.elev = m.a.elev; u.pow = m.a.pow; u.tgt = m.a.tgt; } if (m.sel && avail(T, u, m.sel)) T.sel = m.sel; if (m.fuse) T.fuse = m.fuse; if (m.cf != null) T.cfuse = m.cf; } }
-  else if (m.t === 'fire' && g.phase === 'aim') { Object.assign(u, { face: m.a.face, elev: m.a.elev, pow: m.a.pow, tgt: m.a.tgt }); if (avail(T, u, m.sel)) T.sel = m.sel; T.fuse = m.fuse || T.fuse; if (m.cf != null) T.cfuse = m.cf; _fire(); }
+  else if (m.t === 'fire' && g.phase === 'aim') { Object.assign(u, { face: m.a.face, elev: m.a.elev, pow: m.a.pow, tgt: m.a.tgt }); if (avail(T, u, m.sel)) T.sel = m.sel; T.fuse = m.fuse || T.fuse; if (m.cf != null) T.cfuse = m.cf; g.depo = !!m.dep; try { _fire(); } finally { g.depo = false; } }
   else if (m.t === 'jump' && (g.phase === 'aim' || g.phase === 'retreat')) _jumpKind(u, m.k);
   else if (m.t === 'act') llamaAct(ti);
 }
@@ -4793,7 +4799,7 @@ function start(data) {
   resize(); startDemo(); show('menu'); try { lblSync(); } catch (e) {}
   requestAnimationFrame(t => { last = t; frame(t); });
 }
-window.__crater = { get g() { return g; }, get NET() { return NET; }, netReconnect: () => netReconnect(), setAC(a) { AC = a; BUS = null; noiseBuf = null; }, customPlaying: () => !!customSrc, sfx, grunt, unlockAudio, bus: () => bus(), get AC() { return AC; }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, startCamp, launch, fire, cam, save, campaignCfg, drawChar, step: n => { for (let i = 0; i < n && g; i++) update(1 / 60); } };
+window.__crater = { dbg: () => ({ ha: humanAim(), cd: canDepo(g.teams[g.cur.team].sel), t: WEAPONS[g.teams[g.cur.team].sel].type }), depoFire: () => depoFire(), get g() { return g; }, get NET() { return NET; }, netReconnect: () => netReconnect(), setAC(a) { AC = a; BUS = null; noiseBuf = null; }, customPlaying: () => !!customSrc, sfx, grunt, unlockAudio, bus: () => bus(), get AC() { return AC; }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, startCamp, launch, fire, cam, save, campaignCfg, drawChar, step: n => { for (let i = 0; i < n && g; i++) update(1 / 60); } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
