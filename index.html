@@ -39,6 +39,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .mini.on{background:var(--acc2);color:#111}
 #ctl{position:fixed;left:0;right:0;bottom:0;padding:0 calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px);display:flex;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none;transition:opacity .3s}
 #ctl.off{opacity:.25}
+#ctl.wait{display:none}
+#waitp{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);background:rgba(12,10,9,.82);border:2px solid var(--c,#888);border-radius:22px;padding:8px 18px;text-align:center;pointer-events:none;z-index:5;max-width:calc(100vw - 24px)}
+#waitp b{display:block;font-size:17px;color:var(--c,#fff);letter-spacing:.03em}
+#waitp small{display:block;font-size:12px;opacity:.8;margin-top:2px}
+#waitp i{font-style:normal;animation:wdots 1.2s infinite}@keyframes wdots{50%{opacity:.3}}
 #ctl.off button,#ctl.off #pm{pointer-events:none}
 .grp{display:flex;gap:8px;align-items:flex-end;pointer-events:auto}
 .pad{width:56px;height:56px;border-radius:12px;background:var(--panel);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:18px;font-weight:700;border:1px solid var(--line);text-transform:uppercase}
@@ -240,6 +245,7 @@ select option{background:#1a1d24;color:#fff}
     <button id="bf" class="fire">Fuego</button>
   </div>
 </div>
+<div id="waitp" hidden><b id="waitn"></b><small id="waits"></small></div>
 <div id="picker" hidden></div>
 
 <section id="menu" class="ov">
@@ -802,6 +808,35 @@ function dist(notes, dur, vol, dl = 0, drive = 6) {
   ws.connect(lp).connect(gn).connect(bus());
   for (const f of notes) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * .99, t + dur); o.connect(ws); o.start(t); o.stop(t + dur + .05); }
 }
+// instrumentos sintetizados: 'sax' (lengüeta con vibrato), 'metal' (platillo con parciales inarmónicos), 'kick' (parche grave de bombo)
+function inst(kind, f, dur, vol, dl = 0) {
+  if (!canPlay()) return; const t = AC.currentTime + dl, gn = AC.createGain(); gn.connect(bus());
+  if (kind === 'sax') {
+    const o = AC.createOscillator(), o2 = AC.createOscillator(), lfo = AC.createOscillator(), lg = AC.createGain(), bp = AC.createBiquadFilter(), bp2 = AC.createBiquadFilter(), lp = AC.createBiquadFilter(), ws = AC.createWaveShaper(), cv = new Float32Array(256);
+    for (let i = 0; i < 256; i++) cv[i] = Math.tanh((i / 128 - 1) * 2.2); ws.curve = cv;
+    o.type = 'sawtooth'; o2.type = 'square'; o.frequency.setValueAtTime(f * .97, t); o.frequency.linearRampToValueAtTime(f, t + .06); o2.frequency.setValueAtTime(f * .97, t); o2.frequency.linearRampToValueAtTime(f, t + .06);
+    lfo.frequency.value = 5.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * .018, t + dur * .6); lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+    bp.type = 'peaking'; bp.frequency.value = 1100; bp.gain.value = 9; bp.Q.value = 1.2; bp2.type = 'peaking'; bp2.frequency.value = 2600; bp2.gain.value = 5; bp2.Q.value = 2; lp.type = 'lowpass'; lp.frequency.setValueAtTime(1400, t); lp.frequency.linearRampToValueAtTime(3600, t + .08); lp.frequency.linearRampToValueAtTime(2400, t + dur);
+    const og = AC.createGain(); og.gain.value = .5; o2.connect(og);
+    o.connect(ws); og.connect(ws); ws.connect(bp).connect(bp2).connect(lp).connect(gn);
+    gn.gain.setValueAtTime(.0001, t); gn.gain.exponentialRampToValueAtTime(vol, t + .045); gn.gain.setValueAtTime(vol, t + dur * .75); gn.gain.exponentialRampToValueAtTime(.001, t + dur);
+    for (const x of [o, o2, lfo]) { x.start(t); x.stop(t + dur + .05); }
+    const s = AC.createBufferSource(), hf = AC.createBiquadFilter(), ng = AC.createGain(); s.buffer = noise(); hf.type = 'bandpass'; hf.frequency.value = 3000; hf.Q.value = 1; ng.gain.setValueAtTime(vol * .25, t); ng.gain.exponentialRampToValueAtTime(.001, t + .09); s.connect(hf).connect(ng).connect(bus()); s.start(t, Math.random()); s.stop(t + .12);
+  } else if (kind === 'metal') {
+    const hp = AC.createBiquadFilter(), bp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 5200; bp.type = 'peaking'; bp.frequency.value = 9000; bp.gain.value = 6; hp.connect(bp).connect(gn);
+    for (const r of [2, 3, 4.16, 5.43, 6.79, 8.21]) { const o = AC.createOscillator(); o.type = 'square'; o.frequency.value = f * r; o.connect(hp); o.start(t); o.stop(t + dur + .05); }
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(vol * .35, t + .08); gn.gain.exponentialRampToValueAtTime(.001, t + dur);
+    const s = AC.createBufferSource(), hf = AC.createBiquadFilter(), ng = AC.createGain(); s.buffer = noise(); s.loop = true; hf.type = 'highpass'; hf.frequency.value = 6500; ng.gain.setValueAtTime(vol * 1.4, t); ng.gain.exponentialRampToValueAtTime(vol * .3, t + .1); ng.gain.exponentialRampToValueAtTime(.001, t + dur * .9); s.connect(hf).connect(ng).connect(bus()); s.start(t, Math.random()); s.stop(t + dur);
+  } else if (kind === 'kick') {
+    const o = AC.createOscillator(), o2 = AC.createOscillator(); o.type = 'sine'; o2.type = 'triangle';
+    o.frequency.setValueAtTime(f * 2.2, t); o.frequency.exponentialRampToValueAtTime(f, t + .06); o.frequency.exponentialRampToValueAtTime(f * .8, t + dur);
+    o2.frequency.setValueAtTime(f * 1.5, t); o2.frequency.exponentialRampToValueAtTime(f * 1.02, t + .05);
+    const g2 = AC.createGain(); g2.gain.setValueAtTime(vol * .35, t); g2.gain.exponentialRampToValueAtTime(.001, t + dur * .5); o2.connect(g2).connect(bus());
+    o.connect(gn); gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.001, t + dur);
+    for (const x of [o, o2]) { x.start(t); x.stop(t + dur + .05); }
+    const s = AC.createBufferSource(), lf = AC.createBiquadFilter(), ng = AC.createGain(); s.buffer = noise(); lf.type = 'lowpass'; lf.frequency.value = 1400; ng.gain.setValueAtTime(vol * .6, t); ng.gain.exponentialRampToValueAtTime(.001, t + .05); s.connect(lf).connect(ng).connect(bus()); s.start(t, Math.random()); s.stop(t + .08);
+  }
+}
 const FORM = { a: [800, 1150, 2900], e: [450, 1900, 2600], i: [300, 2300, 3000], o: [480, 850, 2500], u: [330, 700, 2400], h: [650, 1400, 2500] };
 // keys: [[vocal, frecuencia, tiempo], ...]
 function voice(keys, { vol = .14, dl = 0, whisper = false, vib = 0, growl = 0, fm = 1 } = {}) {
@@ -935,8 +970,11 @@ const sfx = {
   gurgle: () => { for (let i = 0; i < 7; i++) tone(180 + Math.random() * 260, 420 + Math.random() * 300, .07, 'sine', .07, i * .12 + Math.random() * .05); noiseHit('lowpass', 600, 120, .6, .25); voice([['o', 150, 0], ['u', 110, .5]], { vol: .06, dl: .05, growl: .05 }); },
   blub: () => tone(240 + Math.random() * 200, 520 + Math.random() * 200, .06, 'sine', .05),
   heal: () => { for (let i = 0; i < 5; i++) tone(523 * Math.pow(1.26, i), 523 * Math.pow(1.26, i), .3, 'sine', .06, i * .09); },
-  drums: () => { for (let i = 0; i < 12; i++) { noiseHit('bandpass', 260, 120, .08, .45, i * .06, 2); tone(110, 60, .08, 'sine', .25, i * .06); } noiseHit('highpass', 7000, 3000, 1.1, .35, .72); },
-  cymbal: () => noiseHit('highpass', 8000, 3000, 1.3, .35),
+  drums: () => { for (let i = 0; i < 12; i++) { noiseHit('bandpass', 1800, 900, .09, .3 + i * .02, i * .06, 1.2); tone(190, 160, .06, 'triangle', .12, i * .06); } inst('kick', 55, .8, .45, .72); inst('metal', 400, 1.6, .1, .72); },
+  cymbal: () => { inst('metal', 410, 1.4, .09); inst('metal', 463, 1.1, .06, .02); },
+  murga: () => { const S = [[0, 1], [.42, .8], [.62, 1.1]]; for (const [d, v] of S) { inst('kick', 58, .7, .55 * v, d); noiseHit('lowpass', 500, 120, .25, .25 * v, d); } inst('metal', 520, .5, .05, .42); inst('metal', 520, .7, .06, .62); },
+  crash: () => { inst('metal', 390, .05, .05); inst('metal', 380, 2.4, .13, .06); inst('metal', 447, 2, .1, .07); noiseHit('highpass', 9000, 4000, 1.8, .2, .06); },
+  sax: () => { const N = [293.7, 349.2, 392, 415.3, 392, 349.2]; N.forEach((f, i) => inst('sax', f, i === N.length - 1 ? .45 : .16, .14, i * .14)); },
   arrow: () => { tone(160, 120, .25, 'triangle', .05); noiseHit('bandpass', 700, 300, .2, .1, 0, 6); tone(800, 200, .18, 'triangle', .06, .1); noiseHit('highpass', 2400, 900, .2, .18, .1); },
   pistol: () => { noiseHit('highpass', 2600, 700, .12, .45); tone(260, 90, .08, 'square', .07); },
   light: () => { for (let i = 0; i < 4; i++) tone(660 + i * 220, 700 + i * 220, .4, 'sine', .05, i * .05); },
@@ -986,7 +1024,7 @@ const sfx = {
   drumFill: () => sfx.drums()
 };
 // sonido propio de cada arma al dispararla
-const WSND = { banana: 'pin', bendita: 'pin', cohete: 'launch', misil: 'lockon', mortero: 'thoomp', dinamita: 'fuse', granada: 'pin', mega: 'pin', pegajosa: 'pin', incendiaria: 'pin', racimog: 'pin', barril: 'clunk', roca: 'heave', termobarica: 'launch', escopeta: 'pump', rayo: 'pew', lanzallamas: 'flameRoar', jetpack: 'jet', salto: 'boing', taladro: 'drill', pato: 'quack', lavarropas: 'spin', rata: 'squeak', abejas: 'buzz', gnomo: 'laugh', iman: 'hum', agujero: 'hum', vinilo: 'scratch', heli: 'rotor', bombardero: 'drone', napalm: 'drone', aereo: 'radio', artilleria: 'radio', balistico: 'radio', guitarra: 'chord', grito: 'roar', golpe: 'roar', gas: 'hiss', saltarina: 'clank', mina: 'clank', bate: 'swing', martillo: 'swing', hacha: 'swing', patada: 'whoosh', puno: 'whoosh', cuchillo: 'swing', espada: 'swing', baston: 'swing', escudo: 'metal', bumeran: 'whoosh', gancho: 'thwip', teleport: 'zapUp', viga: 'clank', muro: 'clank', relampago: 'thunder', tormenta: 'thunder', onda: 'zapUp', esfera: 'hum', rafaga: 'zapUp', rayoperf: 'pew', meditar: 'heal', flecha: 'arrow', lluvia: 'arrow', dobles: 'pistol', luzmuro: 'light', punoluz: 'light', tridente: 'swing', ola: 'wave', latigo: 'swing', risa: 'giggle', ramo: 'giggle', redoble: 'drums', platillo: 'cymbal', orbital: 'servo', enjambre: 'servo', repulsor: 'zapUp', carrera: 'whoosh', carga: 'metal', vision: 'zapUp', aliento: 'flameRoar', madriguera: 'drill' };
+const WSND = { bombo: 'murga', platillos: 'crash', saxo: 'sax', banana: 'pin', bendita: 'pin', cohete: 'launch', misil: 'lockon', mortero: 'thoomp', dinamita: 'fuse', granada: 'pin', mega: 'pin', pegajosa: 'pin', incendiaria: 'pin', racimog: 'pin', barril: 'clunk', roca: 'heave', termobarica: 'launch', escopeta: 'pump', rayo: 'pew', lanzallamas: 'flameRoar', jetpack: 'jet', salto: 'boing', taladro: 'drill', pato: 'quack', lavarropas: 'spin', rata: 'squeak', abejas: 'buzz', gnomo: 'laugh', iman: 'hum', agujero: 'hum', vinilo: 'scratch', heli: 'rotor', bombardero: 'drone', napalm: 'drone', aereo: 'radio', artilleria: 'radio', balistico: 'radio', guitarra: 'chord', grito: 'roar', golpe: 'roar', gas: 'hiss', saltarina: 'clank', mina: 'clank', bate: 'swing', martillo: 'swing', hacha: 'swing', patada: 'whoosh', puno: 'whoosh', cuchillo: 'swing', espada: 'swing', baston: 'swing', escudo: 'metal', bumeran: 'whoosh', gancho: 'thwip', teleport: 'zapUp', viga: 'clank', muro: 'clank', relampago: 'thunder', tormenta: 'thunder', onda: 'zapUp', esfera: 'hum', rafaga: 'zapUp', rayoperf: 'pew', meditar: 'heal', flecha: 'arrow', lluvia: 'arrow', dobles: 'pistol', luzmuro: 'light', punoluz: 'light', tridente: 'swing', ola: 'wave', latigo: 'swing', risa: 'giggle', ramo: 'giggle', redoble: 'drums', platillo: 'cymbal', orbital: 'servo', enjambre: 'servo', repulsor: 'zapUp', carrera: 'whoosh', carga: 'metal', vision: 'zapUp', aliento: 'flameRoar', madriguera: 'drill' };
 // golpe al conectar con cada arma de contacto
 const MHIT = { bate: 'tonk', martillo: 'clang', puno: 'punch', patada: 'thump', cuchillo: 'slash', hacha: 'chop', motosierra: 'sawcut', espada: 'ring', plasma: 'ring', espadon: 'clang', escudazo: 'clang', bajohacha: 'chop', lazo: 'crack', patarana: 'thump', punoki: 'punch', baston: 'tonk', tridente: 'ring', latigo: 'crack', punoluz: 'punchLight' };
 // firma sonora de cada clase al usar un poder (evoca su estilo, sin voces reconocibles ni palabras)
@@ -1292,7 +1330,7 @@ function nextTurn() {
   if (!avail(T, g.cur, T.sel)) T.sel = 'cohete';
   const pws = powersFor(g.cur, T);
   if (g.mode !== 'demo') banner(msg ? msg[0] : T.ai ? `${g.cur.name} apunta…` : `Turno de ${g.cur.name}`, msg ? msg[1] : T.color, msg ? '' : `${CLASSES[g.cur.cls].n}${pws.length ? ' · Poder: ' + pws.map(k => WEAPONS[k].n).join(', ') : ''}`);
-  $('hint').hidden = !(g.mode !== 'demo' && g.turn === 1 && !T.ai);
+  $('hint').hidden = !(g.mode !== 'demo' && g.turn === 1 && !T.ai && netMine(g.cur.team));
   updateWeaponBtn();
 }
 function spawnCrate() {
@@ -1810,6 +1848,7 @@ function impact(p, x, y) {
   if (w.cluster) for (let i = 0; i < w.cluster; i++) g.proj.push({ k: w.clusterK || 'mini', x, y: y - 6, vx: (g.rng() * 2 - 1) * 180, vy: -180 - g.rng() * 180, t: 0, owner: null, fuse: w.clusterK ? (WEAPONS[w.clusterK].contact ? 8 : 1.2 + g.rng() * 1.3) : 0, contact: w.clusterK && WEAPONS[w.clusterK].contact ? 1 : 0, dm, rm });
   if (w.shrap) for (let i = 0; i < w.shrap; i++) { const a = -Math.PI * (.05 + g.rng() * .9), sp = 420 + g.rng() * 260; g.proj.push({ k: 'esquirla', x, y: y - 6, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, owner: null, dm, rm }); }
   if (w.bees) sfx.buzz();
+  if (p.k === 'nota') inst('sax', [293.7, 349.2, 392, 440, 523.3][g.rng() * 5 | 0], .22, .1);
   if (w.bees) for (let i = 0; i < w.bees; i++) g.proj.push({ k: 'abeja', bee: 1, x, y: y - 8, vx: (g.rng() - .5) * 260, vy: -80 - g.rng() * 140, t: 0, owner: p.owner, target: null });
   if (w.gas) g.gas.push({ x, y: y - 14, r: 20, R: 125, life: 7 });
   if (w.hole) { for (let i = 0; i < 30; i++) P(x, y, (Math.random() - .5) * 500, (Math.random() - .5) * 500, .5, 2, '#c9b8ff', 'spark'); g.flash = Math.max(g.flash, .4); }
@@ -3627,6 +3666,9 @@ function updateHud() {
   const ww = Math.min(50, Math.abs(w) / 1.7 * 50); $('windfill').style.cssText = `width:${ww}%;left:${w < 0 ? 50 - ww : 50}%`;
   const move = g.phase === 'retreat' && T && !T.ai;
   $('ctl').classList.toggle('off', !(human || move));
+  const remote = g.mode === 'net' && NET.role && g.cur && !netMine(g.cur.team) && g.phase !== 'over';
+  $('ctl').classList.toggle('wait', !!remote); $('waitp').hidden = !remote;
+  if (remote) { const pl = (NET.players || []).find(p => p.team === T.name && !p.bot); $('waitp').style.setProperty('--c', T.color); setTxt('waitn', 'Turno de ' + g.cur.name); setTxt('waits', T.ai ? 'Juega la IA · ' + T.name : 'Juega ' + (pl ? pl.name : T.name) + ' · esperá tu turno'); if (!$('picker').hidden) $('picker').hidden = true; if (!$('hint').hidden) $('hint').hidden = true; }
   $('pm').classList.toggle('dim', !(human && usesPow(T.sel)));
   if (g.cur) { const pc = Math.round(g.cur.pow * 100); setTxt('pmtxt', pc + '%'); const h = pc + '%'; if (hudCache.pmh !== h) { hudCache.pmh = h; $('pmfill').style.height = h; $('pm').setAttribute('aria-valuenow', pc); } }
   $('bf').classList.toggle('down', !!g.charge);
@@ -3709,7 +3751,7 @@ const humanMove = () => g && g.mode !== 'demo' && (g.phase === 'aim' || g.phase 
 /* ---------------- Pantallas ---------------- */
 const OVS = ['menu', 'levels', 'help', 'pause', 'end', 'teamsEd', 'custom', 'online', 'guide'];
 function show(id) { for (const o of OVS) $(o).hidden = o !== id; }
-function setPlaying(on) { $('hud').hidden = !on; $('ctl').hidden = !on; if (!on) { $('hint').hidden = true; $('picker').hidden = true; } }
+function setPlaying(on) { $('hud').hidden = !on; $('ctl').hidden = !on; if (!on) $('waitp').hidden = true; if (!on) { $('hint').hidden = true; $('picker').hidden = true; } }
 function startDemo() {
   const t = TERRAINS[Math.floor(Math.random() * TERRAINS.length)], i = 1 + Math.floor(Math.random() * 7), j = 1 + (i + Math.floor(Math.random() * 6)) % 7;
   const a = save.teams[i], b = save.teams[j];
@@ -4147,12 +4189,13 @@ function snapApply(txt) {
 // --- eventos (sonido, partículas, terreno, carteles) que el anfitrión reenvía
 const R2 = v => typeof v === 'number' ? Math.round(v * 100) / 100 : v;
 function netEv(e) { if (NET.role === 'host' && g && g.mode === 'net' && !NET.replaying) { NET.ev.push(e); if ((e[0] === 'c' || e[0] === 'b') && NET.terrLog) NET.terrLog.push(e); } }
-const _P = P, _tone = tone, _noiseHit = noiseHit, _voice = voice, _dist = dist, _carve = carve, _build = build, _banner = banner, _playSquadAudio = playSquadAudio, _stopCustom = stopCustom, _fire = fire, _jumpKind = jumpKind;
+const _P = P, _tone = tone, _noiseHit = noiseHit, _voice = voice, _dist = dist, _inst = inst, _carve = carve, _build = build, _banner = banner, _playSquadAudio = playSquadAudio, _stopCustom = stopCustom, _fire = fire, _jumpKind = jumpKind;
 P = (...a) => { if (a[7] !== 'mote') netEv(['P', a.map(R2)]); return _P(...a); };
 tone = (...a) => { netEv(['t', a.map(R2)]); return _tone(...a); };
 noiseHit = (...a) => { netEv(['n', a.map(R2)]); return _noiseHit(...a); };
 voice = (k, o) => { netEv(['v', k, o]); return _voice(k, o); };
 dist = (...a) => { netEv(['d', a]); return _dist(...a); };
+inst = (...a) => { netEv(['i', a]); return _inst(...a); };
 carve = (...a) => { netEv(['c', a.map(R2)]); return _carve(...a); };
 build = (...a) => { netEv(['b', a.map(R2)]); return _build(...a); };
 banner = (...a) => { netEv(['B', a]); return _banner(...a); };
@@ -4161,7 +4204,7 @@ stopCustom = () => { netEv(['S']); return _stopCustom(); };
 function netReplay(list) {
   NET.replaying = true;
   try { for (const e of list) { switch (e[0]) {
-    case 'P': _P(...e[1]); break; case 't': _tone(...e[1]); break; case 'n': _noiseHit(...e[1]); break; case 'v': _voice(e[1], e[2]); break; case 'd': _dist(...e[1]); break;
+    case 'P': _P(...e[1]); break; case 't': _tone(...e[1]); break; case 'n': _noiseHit(...e[1]); break; case 'v': _voice(e[1], e[2]); break; case 'd': _dist(...e[1]); break; case 'i': _inst(...e[1]); break;
     case 'c': _carve(...e[1]); break; case 'b': _build(...e[1]); break; case 'B': _banner(...e[1]); break; case 'A': _playSquadAudio(e[1]); break; case 'S': _stopCustom(); break;
   } } } finally { NET.replaying = false; }
 }
@@ -4355,7 +4398,7 @@ function start(data) {
   resize(); startDemo(); show('menu');
   requestAnimationFrame(t => { last = t; frame(t); });
 }
-window.__crater = { get g() { return g; }, customPlaying: () => !!customSrc, sfx, grunt, unlockAudio, bus: () => bus(), get AC() { return AC; }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, startCamp, launch, fire, cam, save, campaignCfg, drawChar, step: n => { for (let i = 0; i < n && g; i++) update(1 / 60); } };
+window.__crater = { get g() { return g; }, setAC(a) { AC = a; BUS = null; noiseBuf = null; }, customPlaying: () => !!customSrc, sfx, grunt, unlockAudio, bus: () => bus(), get AC() { return AC; }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, startCamp, launch, fire, cam, save, campaignCfg, drawChar, step: n => { for (let i = 0; i < n && g; i++) update(1 / 60); } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
