@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Cráter</title>
 <meta name="claude:search" content="Cráter es un juego de artillería por turnos en vista lateral, con terreno destructible, viento visible, explosiones grandes y un paisaje bélico al atardecer. Se forman equipos de personajes originales inspirados en arquetipos, como guerreros de energía, escuadrones de superhéroes, justicieros nocturnos, rockeros, caballeros y bichos, cada uno con poderes propios, y se combate con más de cuarenta armas que incluyen bombarderos, helicópteros de carga, misiles balísticos y cajas de suministros en paracaídas. Hay una campaña de ocho niveles contra la computadora y partidas personalizadas de hasta cuatro equipos. Se parece a juegos de artillería por equipos como Worms o Scorched Earth.">
@@ -40,6 +41,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #ctl{position:fixed;left:0;right:0;bottom:0;padding:0 calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px);display:flex;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none;transition:opacity .3s}
 #ctl.off{opacity:.25}
 #ctl.wait{display:none}
+#verbox{position:fixed;inset:0;background:rgba(8,6,5,.7);display:grid;place-items:center;z-index:40}#verbox>div{background:#16110e;border:2px solid #e8552a;border-radius:16px;padding:18px 22px;text-align:center;max-width:min(380px,calc(100vw - 32px))}#verbox b{display:block;font-size:19px;color:#ffb38a}#verbox small{display:block;margin:8px 0 14px;font-size:13px;opacity:.85}#verbox button{padding:10px 18px;border-radius:10px;background:#e8552a;color:#fff;font-weight:800}
 #netre{position:fixed;inset:0;background:rgba(8,6,5,.55);display:grid;place-items:center;z-index:30}#netre>div{background:rgba(18,14,12,.95);border:2px solid #d4a017;border-radius:16px;padding:18px 22px;text-align:center;max-width:min(360px,calc(100vw - 32px))}#netre b{display:block;font-size:20px;color:#ffd35a}#netre b::after{content:'';display:inline-block;width:14px;height:14px;margin-left:10px;border:3px solid #ffd35a;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}@keyframes spin{to{transform:rotate(360deg)}}#netre small{display:block;margin:8px 0 14px;opacity:.85;font-size:13px}#netre button{padding:9px 16px;border-radius:10px;background:rgba(255,255,255,.1);font-weight:700}
 #waitp{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);background:rgba(12,10,9,.82);border:2px solid var(--c,#888);border-radius:22px;padding:8px 18px;text-align:center;pointer-events:none;z-index:5;max-width:calc(100vw - 24px)}
 #waitp b{display:block;font-size:17px;color:var(--c,#fff);letter-spacing:.03em}
@@ -4128,6 +4130,8 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const BUILD = '32';
+function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».</small><button>Recargar ahora</button></div>'; d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
 function netOpenHost(code, onConn, onReady, onErr) {
@@ -4240,13 +4244,14 @@ function netHostSend() {
 }
 function netOnHostMsg(c, m) {
   c.seen = performance.now(); if (m.t === 'ping') return;
+  if (m.t === 'hello' && (m.v || '0') !== BUILD) { if ((m.v || '0') > BUILD || m.v.length > BUILD.length) netVerCheck(m.v); netChatAdd({ sys: 1, m: String(m.pname || 'Un jugador').slice(0, 16) + ' tiene otra versión del juego: le pedí que recargue la página.' }, true); }
   if (m.t === 'hello' && g && g.mode === 'net' && NET.cfg) {
     const pn = String(m.pname || m.team.name).slice(0, 16), old = NET.conns.find(o => o !== c && o.pname === pn && (o.teams || []).length);
     if (old) netDrop(old);
     c.team = m.team; c.pname = pn; c.ready = true; c.seen = performance.now(); c.teams = NET.left[pn] || []; delete NET.left[pn];
     for (const ti of c.teams) if (g.teams[ti]) g.teams[ti].ai = false;
     c.send({ t: 'chatlog', l: NET.chat.slice(-40) });
-    c.send({ t: 'start', cfg: NET.cfg, mine: c.teams, terr: NET.terrLog || [] });
+    c.send({ t: 'start', cfg: NET.cfg, mine: c.teams, terr: NET.terrLog || [], v: BUILD });
     netChatAdd({ sys: 1, m: pn + (c.teams.length ? ' volvió a la partida' : ' entró a mirar la partida') }, true);
     _banner(pn + (c.teams.length ? ' volvió a la partida' : ' está mirando'), c.team.color);
     return;
@@ -4265,6 +4270,7 @@ function netOnHostMsg(c, m) {
 }
 // --- invitado: dibuja el estado recibido y manda sus controles
 function netOnGuestMsg(m) {
+  if (m.t === 'lobby' || m.t === 'start') netVerCheck(m.v || '0');
   if (m.t === 'bye') { netSessClear(); NET.code = ''; return netLost('El anfitrión cerró la sala.'); }
   if (m.t === 'lobby') { NET.players = m.players; netLobbyRender(); return; }
   if (m.t === 'chat') { netChatAdd(m.e); return; }
@@ -4301,7 +4307,7 @@ function guestTick(dt) {
 function netTeamDef() { const T = save.teams[NET.myTeam]; return { ...JSON.parse(JSON.stringify(T)), squad: squadOf(T) }; }
 function netLobbyUpdate() {
   NET.players = [{ name: netPName(), team: save.teams[NET.myTeam].name, color: save.teams[NET.myTeam].color, host: true, ready: true }, ...NET.conns.filter(c => c.open && c.team).map(c => ({ name: c.pname, team: c.team.name, color: c.team.color, ready: !!c.ready })), ...NET.bots.map((b, i) => ({ name: save.teams[b.t].name, color: save.teams[b.t].color, bot: b.ai, bi: i }))];
-  netLobbyRender(); netBroadcast({ t: 'lobby', players: NET.players });
+  netLobbyRender(); netBroadcast({ t: 'lobby', players: NET.players, v: BUILD });
 }
 function netLobbyRender() {
   const AIN = { facil: 'IA fácil', normal: 'IA normal', dificil: 'IA difícil', experta: 'IA experta' };
@@ -4377,7 +4383,7 @@ function netGuestConnect(code, onOk, onFail) {
     if (done) return; done = true; NET.host = c; NET.lastRecv = performance.now(); netMsg('');
     c.on('data', m => { if (NET.host !== c) return; if (netRe && (m.t === 'start' || m.t === 's' || m.t === 'lobby')) netReDone(); netOnGuestMsg(m); });
     c.on('close', () => { if (NET.host !== c) return; netConnGone(); });
-    c.send({ t: 'hello', team: netTeamDef(), pname: netPName() }); netSessSave(); onOk && onOk();
+    c.send({ t: 'hello', team: netTeamDef(), pname: netPName(), v: BUILD }); netSessSave(); onOk && onOk();
   }, e => { if (done) return; done = true; onFail(e); });
 }
 function netConnGone() { if (NET.role !== 'guest') return; if (NET.code) netReconnect(); else netLost('El anfitrión cerró la sala.'); }
@@ -4403,7 +4409,7 @@ function netStartGame() {
   const cfg = { mode: 'net', super: true, terrain: R.map === 'rand' ? TERRAINS[Math.random() * TERRAINS.length | 0] : R.map, wind: 1.1, tide: 0, mines: 4, crates: 1, ammo: 'normal', time: +R.time, sides: teams.length === 2, teams, seed: Math.random() * 1e9 | 0, fixedSeed: 1 };
   NET.mine = [0]; for (const c of NET.conns) { c.teams = []; c.seen = performance.now(); }
   who.forEach((c, i) => { if (c && c !== 'bot') c.teams.push(i); });
-  for (const c of NET.conns) if (c.open && c.team) c.send({ t: 'start', cfg, mine: c.teams });
+  for (const c of NET.conns) if (c.open && c.team) c.send({ t: 'start', cfg, mine: c.teams, v: BUILD });
   netWake(true); NET.ev = []; NET.shownEnd = false; NET.cfg = cfg; NET.left = {}; NET.terrLog = null; launch(cfg); NET.terrLog = []; NET.ev = [];
 }
 $('m-online').addEventListener('click', () => { unlockAudio(); netMsg(''); renderOnline(); });
