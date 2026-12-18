@@ -483,7 +483,7 @@ const WEAPONS = {
   lavarropas:  { c: 'Bizarras', n: 'Lavarropas', type: 'proj', pow: 1, spd: .75, shrap: 12, r: 62, d: 48, ammo: 2, info: 'Un lavarropas que estalla en una lluvia de esquirlas de metal.' },
   vinilo:      { c: 'Bizarras', n: 'Disco asesino', type: 'saw', d: 30, ammo: 2, info: 'Un disco afilado que rebota en las paredes cortando terreno y enemigos.' },
   iman:        { c: 'Bizarras', n: 'Imán bomba', type: 'proj', pow: 1, magnet: 2, pull: 330, rad: 230, r: 60, d: 48, ammo: 2, info: 'Se pega donde cae, atrae a todos durante 2 s y explota.' },
-  agujero:     { c: 'Bizarras', n: 'Agujero negro', type: 'proj', pow: 1, spd: .8, magnet: 2.6, hole: 1, pull: 520, rad: 290, r: 55, d: 34, ammo: 1, info: 'Abre una singularidad que traga terreno y arrastra a todos antes de estallar.' },
+  agujero:     { c: 'Bizarras', n: 'Agujero negro', type: 'proj', pow: 1, spd: .8, magnet: 2.6, hole: 1, pull: 520, rad: 290, r: 55, d: 34, ammo: 1, act2: 1, info: 'Se abre al tocar algo, o en el aire si volvés a tocar Fuego: traga terreno y arrastra a todos antes de estallar.' },
   gas:         { c: 'Bizarras', n: 'Gas tóxico', type: 'proj', pow: 1, fuse: 1, bounce: .4, gas: 1, r: 18, d: 6, ammo: 2, info: 'Libera una nube verde. Quien la respira queda envenenado y pierde vida al empezar sus turnos.' },
   abejas:      { c: 'Bizarras', n: 'Colmena furiosa', type: 'proj', pow: 1, bees: 12, r: 22, d: 10, ammo: 2, info: 'Al romperse suelta 12 abejas que persiguen al enemigo y pican.' },
   saltarina:   { c: 'Bizarras', n: 'Mina saltarina', type: 'mine', jump: 1, r: 64, d: 58, ammo: 2, info: 'Cuando alguien se acerca salta a la altura del pecho y explota.' },
@@ -3822,7 +3822,7 @@ function updateHud() {
   const move = g.phase === 'retreat' && T && !T.ai;
   const lla = myLlama();
   $('ctl').classList.toggle('off', !(human || move || lla));
-  { const bt = lla ? (lla.fly ? 'Vuela' : '¡Activar!') : 'Fuego'; if (hudCache.bft !== bt) { hudCache.bft = bt; $('bf').textContent = bt; } $('bf').classList.toggle('act', !!lla && !lla.fly); }
+  { const bt = lla ? (lla.fly ? 'Vuela' : lla.magT != null ? 'Fuego' : '¡Activar!') : 'Fuego'; if (hudCache.bft !== bt) { hudCache.bft = bt; $('bf').textContent = bt; } $('bf').classList.toggle('act', !!lla && !lla.fly && lla.magT == null); }
   const remote = g.mode === 'net' && NET.role && g.cur && !netMine(g.cur.team) && g.phase !== 'over';
   $('ctl').classList.toggle('wait', !!remote || g.phase === 'over'); $('waitp').hidden = !remote;
   if (remote) { const pl = (NET.players || []).find(p => p.team === T.name && !p.bot); $('waitp').style.setProperty('--c', T.color); setTxt('waitn', 'Turno de ' + g.cur.name); setTxt('waits', T.ai ? 'Juega la IA · ' + T.name : 'Juega ' + (pl ? pl.name : T.name) + ' · esperá tu turno'); if (!$('picker').hidden) $('picker').hidden = true; if (!$('hint').hidden) $('hint').hidden = true; }
@@ -3882,14 +3882,15 @@ function cycleWeapon(dir) {
   const T = g.teams[g.cur.team], av = WKEYS.filter(k => avail(T, g.cur, k));
   const i = av.indexOf(T.sel); selectWeapon(av[(i + dir + av.length) % av.length]);
 }
-function myLlama() { if (!g || g.phase !== 'fly' || g.mode === 'demo') return null; const p = g.proj.find(q => q.k === 'llama' && !q.dead && q.owner); return p && !g.teams[p.owner.team].ai && netMine(p.owner.team) ? p : null; }
+function myLlama() { if (!g || g.phase !== 'fly' || g.mode === 'demo') return null; const p = g.proj.find(q => (q.k === 'llama' || (WEAPONS[q.k].act2 && q.magT == null)) && !q.dead && q.owner); return p && !g.teams[p.owner.team].ai && netMine(p.owner.team) ? p : null; }
 function llamaAct(remoteTeam) {
   if (!g || g.phase !== 'fly') return false;
-  const p = g.proj.find(q => q.k === 'llama' && !q.fly && !q.dead && q.owner);
+  const p = g.proj.find(q => (q.k === 'llama' ? !q.fly : WEAPONS[q.k].act2 && q.magT == null) && !q.dead && q.owner);
   if (!p) return false;
   const ti = p.owner.team;
   if (remoteTeam == null) { if (g.teams[ti].ai || !netMine(ti)) return false; if (NET.role === 'guest' && g.mode === 'net') { netSend({ t: 'act' }); return true; } }
   else if (remoteTeam !== ti) return false;
+  if (p.k !== 'llama') { p.vx = p.vy = 0; p.ng = 1; p.magT = WEAPONS[p.k].magnet; sfx.hum(); g.shake += 3; return true; }
   p.fly = 7; p.ang = Math.atan2(p.vy, p.vx); p.vy0 = 0;
   tone(520, 760, .18, 'sawtooth', .05); setTimeout(() => tone(700, 560, .3, 'sawtooth', .05), 140);
   banner('¡Llama justiciera!', '#c8402f', 'Manejala con ◀ ▶ o las flechas');
@@ -4281,7 +4282,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '36';
+const BUILD = '37';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
