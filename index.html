@@ -56,6 +56,39 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .tcard small,.slpw{font-size:14px;opacity:.8;line-height:1.25;text-transform:none;letter-spacing:0;font-weight:500}
 .tcard small i,.slpw i{font-style:normal;color:var(--acc2)}
 .wpn b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-transform:uppercase;letter-spacing:.02em}.wpn small{font-size:13px;opacity:.75}
+/* Poderes destacados */
+@keyframes spGlow{0%,100%{box-shadow:0 0 6px var(--gl),inset 0 0 6px rgba(255,255,255,.08)}50%{box-shadow:0 0 18px var(--gl),inset 0 0 10px rgba(255,255,255,.18)}}
+@keyframes spShine{0%{background-position:-160% 0}60%,100%{background-position:260% 0}}
+.wgrp.sp{flex-direction:column;gap:4px;padding:6px 6px 7px;border-left:0;border-radius:10px;background:linear-gradient(135deg,rgba(242,193,78,.16),rgba(242,193,78,.03) 45%,color-mix(in srgb,var(--tc) 18%,transparent));border:1px solid rgba(242,193,78,.45);box-shadow:0 0 14px rgba(242,193,78,.12)}
+.sprow{display:flex;align-items:center;gap:8px}
+.sprow h5{flex:none;width:78px;margin:0;font-size:10.5px;line-height:1.1;text-transform:uppercase;letter-spacing:.04em;color:#f2c14e;display:flex;flex-direction:column;gap:3px}
+.sprow h5 kbd{align-self:flex-start;font:700 10px/1 sans-serif;padding:2px 4px;border-radius:3px;background:rgba(255,255,255,.14);color:#eee}
+.sprow.sq h5{color:var(--tc)}
+.sptitle{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#f2c14e;display:flex;align-items:center;gap:6px;padding-left:2px}
+.sptitle:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(242,193,78,.6),transparent)}
+.wc button.spc{width:62px;height:58px;--gl:rgba(242,193,78,.75);border:1px solid rgba(242,193,78,.7);background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.22) 45%,transparent 60%) no-repeat,radial-gradient(circle at 50% 30%,rgba(242,193,78,.35),rgba(60,40,5,.5));background-size:220% 100%,100% 100%}
+.wc button.spc .ico{width:30px;height:30px;filter:drop-shadow(0 0 4px var(--gl))}
+.wc button.spc b{color:#ffe7a6;font-size:9px;max-width:58px}
+.wc button.spc.sqd{--gl:var(--tc);border-color:var(--tc);background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.22) 45%,transparent 60%) no-repeat,radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--tc) 55%,transparent),rgba(10,12,18,.6));background-size:220% 100%,100% 100%}
+.wc button.spc.sqd b{color:#fff}
+.wc button.spc:not(:disabled){animation:spGlow 1.8s ease-in-out infinite,spShine 3.2s ease-in-out infinite}
+.wc button.spc:disabled{opacity:.38;filter:grayscale(.7)}
+.wc button.spc.sel{border-width:2px;border-color:#fff}
+.wc button.spc:before{content:"★";position:absolute;top:1px;left:3px;font-size:9px;color:#ffe7a6}
+.wc button.spc.sqd:before{content:"⚑";color:#fff}
+.pwr{--gl:rgba(242,193,78,.8);position:relative}
+.pwr.sqd{--gl:var(--tc);border-color:var(--tc)!important;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--tc) 45%,transparent),var(--panel) 70%)}
+.pwr.sqd small{color:#fff}
+.pwr.ready{animation:spGlow 1.6s ease-in-out infinite}
+.pwr.ready:after{content:"★";position:absolute;top:-6px;right:-6px;width:17px;height:17px;border-radius:50%;background:#f2c14e;color:#3a2600;font-size:11px;line-height:17px;text-align:center;font-weight:900}
+.pwr.sqd.ready:after{content:"⚑";background:var(--tc);color:#fff}
+.pwr.off{opacity:.45;filter:grayscale(.8)}
+.wpn.spc{--gl:rgba(242,193,78,.7);border-color:rgba(242,193,78,.85);background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.16) 45%,transparent 60%) no-repeat,linear-gradient(135deg,rgba(242,193,78,.3),var(--panel) 70%);background-size:220% 100%,100% 100%;animation:spGlow 1.8s ease-in-out infinite,spShine 3.2s ease-in-out infinite}
+.wpn.spc b{color:#ffe7a6}
+.wpn.spc.sqd{--gl:var(--tc);border-color:var(--tc);background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.16) 45%,transparent 60%) no-repeat,linear-gradient(135deg,color-mix(in srgb,var(--tc) 45%,transparent),var(--panel) 70%);background-size:220% 100%,100% 100%}
+.wpn.spc.sqd b{color:#fff}
+@media (max-height:500px){.wgrp.sp{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:3px 5px}.sptitle{display:none}.sprow{gap:5px}.sprow h5{width:auto;max-width:70px;font-size:8.5px}.wc button.spc{width:50px;height:38px}.wc button.spc .ico{width:20px;height:20px}.wc button.spc b{font-size:7.5px;-webkit-line-clamp:1;max-width:48px}}
+@media (prefers-reduced-motion:reduce){.wc button.spc,.pwr.ready,.wpn.spc{animation:none}}
 .fire{width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff8a5c,var(--acc) 55%,#8f2a10);font-size:19px;font-weight:800;color:#fff;text-transform:uppercase;letter-spacing:.04em;box-shadow:0 0 22px rgba(232,85,42,.5),inset 0 -4px 0 rgba(0,0,0,.25);touch-action:none}
 .fire.down{transform:scale(.94);box-shadow:0 0 40px rgba(255,190,80,.9)}
 #pm{width:38px;height:134px;border-radius:8px;background:var(--panel);border:1px solid var(--line);position:relative;overflow:hidden;touch-action:none;cursor:ns-resize}
@@ -179,6 +212,7 @@ select option{background:#1a1d24;color:#fff}
     <button id="bj" class="pad small">Salto</button>
   </div>
   <div class="grp">
+    <button id="bs" class="pad pwr sqd" hidden aria-label="Poder de equipo"><img id="sico" alt=""><small>EQUIPO</small></button>
     <button id="bp" class="pad pwr" hidden aria-label="Poder especial"><img id="pico" alt=""><small>PODER</small></button>
     <button id="bw" class="wpn"><img id="wico" class="wico" alt=""><span><b id="wname">Bazuca</b><small id="wammo">∞</small></span></button>
     <div id="pm" role="slider" aria-label="Potencia" aria-valuemin="0" aria-valuemax="100"><i id="pmfill"></i><span id="pmtxt">60%</span></div>
@@ -3410,8 +3444,12 @@ function updateWeaponBtn() {
   if (!g || !g.cur) return;
   const T = g.teams[g.cur.team], a = T.ammo[T.sel], w = WEAPONS[T.sel];
   $('wico').src = iconURL(T.sel);
-  const pw = powersFor(g.cur, T), bp = $('bp'); bp.hidden = !pw.length || !!T.ai || g.mode === 'demo';
-  if (pw.length) { const i = pw.indexOf(T.sel); $('pico').src = iconURL(pw[(i + 1) % pw.length]); }
+  const all = powersFor(g.cur, T), sq = all.find(k => WEAPONS[k].squad), pw = all.filter(k => !WEAPONS[k].squad), bp = $('bp'), bs = $('bs'), off = !!T.ai || g.mode === 'demo' || !netMine(g.cur.team);
+  document.documentElement.style.setProperty('--tc', T.color);
+  bp.hidden = !pw.length || off; bs.hidden = !sq || off;
+  if (pw.length) { const i = pw.indexOf(T.sel), ok = pw.some(k => avail(T, g.cur, k)); $('pico').src = iconURL(pw[(i + 1) % pw.length]); bp.classList.toggle('ready', ok && !pw.includes(T.sel)); bp.classList.toggle('off', !ok); }
+  if (sq) { const ok = avail(T, g.cur, sq); $('sico').src = iconURL(sq); bs.classList.toggle('ready', ok && T.sel !== sq); bs.classList.toggle('off', !ok); }
+  const bw = $('bw'); bw.classList.toggle('spc', !!(w.own || w.squad)); bw.classList.toggle('sqd', !!w.squad);
   $('wname').textContent = w.n; $('wammo').textContent = (a === INF ? '∞' : 'quedan ' + a) + (w.fuse && !w.fuseFix ? ` · ${T.fuse} s` : '');
 }
 function openPicker() {
@@ -3421,19 +3459,25 @@ function openPicker() {
   const powers = powersFor(u, T);
   const cell = k => { const lt = lockTxt(T, u, k), am = T.ammo[k], badge = lt ? `<i class="lk">${lt.startsWith('recarga') ? '⟳' + u.pcd : 'R' + DELAY[k]}</i>` : am === INF ? '' : `<i>${am}</i>`;
     return `<button data-w="${k}" class="${T.sel === k ? 'sel' : ''}" ${avail(T, u, k) && !(g.sg > 0) ? '' : 'disabled'}>${icoImg(k)}<b>${esc(WEAPONS[k].n)}</b>${badge}</button>`; };
+  const spCell = (k, sq) => { const lt = lockTxt(T, u, k), am = T.ammo[k], badge = lt ? `<i class="lk">${lt.startsWith('recarga') ? '⟳' + u.pcd : 'R' + DELAY[k]}</i>` : am === INF ? '' : `<i>${am}</i>`;
+    return `<button data-w="${k}" class="spc ${sq ? 'sqd' : ''} ${T.sel === k ? 'sel' : ''}" ${avail(T, u, k) && !(g.sg > 0) ? '' : 'disabled'}>${icoImg(k)}<b>${esc(WEAPONS[k].n)}</b>${badge}</button>`; };
+  const sqK = powers.filter(k => WEAPONS[k].squad), indK = powers.filter(k => !WEAPONS[k].squad);
+  const special = powers.length ? `<div class="wgrp sp" style="--tc:${T.color}"><div class="sptitle">★ Especiales</div>` +
+    (sqK.length ? `<div class="sprow sq"><h5><kbd>F10</kbd>Poder de equipo</h5><div class="wc">${sqK.map(k => spCell(k, 1)).join('')}</div></div>` : '') +
+    (indK.length ? `<div class="sprow"><h5><kbd>F9</kbd>Poderes de ${esc(u.name)}</h5><div class="wc">${indK.map(k => spCell(k, 0)).join('')}</div></div>` : '') + '</div>' : '';
   const grp = (title, key, list, cls = '', gc = '#d4a017') => `<div class="wgrp ${cls}" style="--gc:${gc}"><h5><kbd>${key}</kbd>${title}</h5><div class="wc">${list.map(cell).join('')}</div></div>`;
   pk.innerHTML = `<div class="ptop"><div id="winfo">${icoImg(T.sel)}<span><b>${esc(WEAPONS[T.sel].n)}</b> · ${esc(WEAPONS[T.sel].info)}</span></div><div class="fuse"><span>⏱</span>${[1, 2, 3, 4, 5].map(s => `<button data-f="${s}" class="${T.fuse === s ? 'on' : ''}">${s}s</button>`).join('')}</div><button data-x="1" class="mini">✕</button></div><div class="wgs">` +
-    (powers.length ? grp('Poderes', 'F9', powers, 'pw', '#f2c14e') : '') + WGROUPS.map((c, i) => grp(c, 'F' + (i + 1), WKEYS.filter(k => !WEAPONS[k].own && WEAPONS[k].c === c), '', GCOL[i])).join('') + '</div>';
+    special + WGROUPS.map((c, i) => grp(c, 'F' + (i + 1), WKEYS.filter(k => !WEAPONS[k].own && WEAPONS[k].c === c), '', GCOL[i])).join('') + '</div>';
   pk.hidden = false;
 }
 const GCOL = ['#e8552a', '#9fbf5a', '#6fb3e0', '#d9584f', '#b58cf0', '#e58fc4', '#5fd0b8', '#c9a56b'];
 const WGROUPS = ['Explosivos', 'Granadas', 'Disparo', 'Cuerpo a cuerpo', 'Ataques aéreos', 'Bizarras', 'Movimiento', 'Construcción'];
-// F1…F8: grupos de armas, F9: poderes. Repetir la tecla recorre las armas del grupo.
+// F1…F8: grupos de armas, F9: poderes, F10: poder de equipo. Repetir la tecla recorre las armas del grupo.
 function groupKey(i) {
   if (!humanAim() || g.sg > 0) return;
   const u = g.cur, T = g.teams[u.team];
-  const list = (i === 8 ? powersFor(u, T) : WKEYS.filter(k => !WEAPONS[k].own && WEAPONS[k].c === WGROUPS[i])).filter(k => avail(T, u, k));
-  if (!list.length) { banner(i === 8 ? 'Sin poderes disponibles' : 'Sin armas en ' + WGROUPS[i], '#e8552a'); return; }
+  const list = (i === 8 ? powersFor(u, T).filter(k => !WEAPONS[k].squad) : i === 9 ? powersFor(u, T).filter(k => WEAPONS[k].squad) : WKEYS.filter(k => !WEAPONS[k].own && WEAPONS[k].c === WGROUPS[i])).filter(k => avail(T, u, k));
+  if (!list.length) { banner(i === 9 ? 'Poder de equipo no disponible' : i === 8 ? 'Sin poderes disponibles' : 'Sin armas en ' + WGROUPS[i], '#e8552a'); return; }
   const j = list.indexOf(T.sel), k = list[(j + 1) % list.length];
   selectWeapon(k); banner(WEAPONS[k].n, T.color);
 }
@@ -3749,7 +3793,8 @@ pm.addEventListener('pointermove', e => { if (pm.dragging) pmSet(e); });
 pm.addEventListener('pointerup', () => { pm.dragging = false; });
 pm.addEventListener('pointercancel', () => { pm.dragging = false; });
 
-$('bp').addEventListener('click', () => { unlockAudio(); if (!humanAim()) return; const T = g.teams[g.cur.team], pw = powersFor(g.cur, T).filter(k => avail(T, g.cur, k)); if (!pw.length) { const all = powersFor(g.cur, T); banner('Poder en recarga', '#e8552a', all.length ? lockTxt(T, g.cur, all[0]) || 'Sin munición' : ''); return; } const i = pw.indexOf(T.sel); selectWeapon(pw[(i + 1) % pw.length]); banner(WEAPONS[T.sel].n, '#d4a017', WEAPONS[T.sel].info); });
+$('bs').addEventListener('click', () => { unlockAudio(); if (!humanAim()) return; const T = g.teams[g.cur.team], k = powersFor(g.cur, T).find(k => WEAPONS[k].squad); if (!k) return; if (!avail(T, g.cur, k)) { banner('Poder de equipo no disponible', '#e8552a'); return; } selectWeapon(k); banner(WEAPONS[k].n, T.color, WEAPONS[k].info); });
+$('bp').addEventListener('click', () => { unlockAudio(); if (!humanAim()) return; const T = g.teams[g.cur.team], pw = powersFor(g.cur, T).filter(k => !WEAPONS[k].squad && avail(T, g.cur, k)); if (!pw.length) { const all = powersFor(g.cur, T).filter(k => !WEAPONS[k].squad); banner('Poder en recarga', '#e8552a', all.length ? lockTxt(T, g.cur, all[0]) || 'Sin munición' : ''); return; } const i = pw.indexOf(T.sel); selectWeapon(pw[(i + 1) % pw.length]); banner(WEAPONS[T.sel].n, '#d4a017', WEAPONS[T.sel].info); });
 $('bw').addEventListener('click', () => { unlockAudio(); if (humanAim()) openPicker(); });
 $('picker').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -3785,7 +3830,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Space' && !e.repeat) startCharge();
   if ((e.code === 'Enter' || e.code === 'KeyJ') && !e.repeat && !(g.cur.jet > 0)) jumpPress();
   if (e.code === 'Backspace' && !e.repeat) { e.preventDefault(); jumpKind(g.cur, 'back'); }
-  const fk = /^F([1-9])$/.exec(e.code); if (fk) { e.preventDefault(); if (g.phase === 'aim') groupKey(+fk[1] - 1); }
+  const fk = /^F([1-9]|10)$/.exec(e.code); if (fk) { e.preventDefault(); if (g.phase === 'aim') groupKey(+fk[1] - 1); }
   if (e.code === 'Tab' && g.phase === 'aim') cycleWeapon(e.shiftKey ? -1 : 1);
   if (/^Digit[1-5]$/.test(e.code)) setFuse(+e.code.slice(5));
   if (e.code === 'KeyM') $('mapbtn').click();
