@@ -42,7 +42,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #ctl.off{opacity:.25}
 #ctl.wait{display:none}
 #bf.act{animation:actp .6s ease-in-out infinite alternate;font-size:15px}@keyframes actp{to{transform:scale(1.12);box-shadow:0 0 22px #ffd35a}}
-#verbox{position:fixed;inset:0;background:rgba(8,6,5,.7);display:grid;place-items:center;z-index:40}#verbox>div{background:#16110e;border:2px solid #e8552a;border-radius:16px;padding:18px 22px;text-align:center;max-width:min(380px,calc(100vw - 32px))}#verbox b{display:block;font-size:19px;color:#ffb38a}#verbox small{display:block;margin:8px 0 14px;font-size:13px;opacity:.85}#verbox button{padding:10px 18px;border-radius:10px;background:#e8552a;color:#fff;font-weight:800}
+#verbox{position:fixed;inset:0;background:rgba(8,6,5,.7);display:grid;place-items:center;z-index:40}#verbox>div{background:#16110e;border:2px solid #e8552a;border-radius:16px;padding:18px 22px;text-align:center;max-width:min(380px,calc(100vw - 32px))}#verbox b{display:block;font-size:19px;color:#ffb38a}#verbox small{display:block;margin:8px 0 14px;font-size:13px;opacity:.85}#verbox .later{background:rgba(255,255,255,.1);margin-left:8px}#verbox button{padding:10px 18px;border-radius:10px;background:#e8552a;color:#fff;font-weight:800}
 #netre{position:fixed;inset:0;background:rgba(8,6,5,.55);display:grid;place-items:center;z-index:30}#netre>div{background:rgba(18,14,12,.95);border:2px solid #d4a017;border-radius:16px;padding:18px 22px;text-align:center;max-width:min(360px,calc(100vw - 32px))}#netre b{display:block;font-size:20px;color:#ffd35a}#netre b::after{content:'';display:inline-block;width:14px;height:14px;margin-left:10px;border:3px solid #ffd35a;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}@keyframes spin{to{transform:rotate(360deg)}}#netre small{display:block;margin:8px 0 14px;opacity:.85;font-size:13px}#netre button{padding:9px 16px;border-radius:10px;background:rgba(255,255,255,.1);font-weight:700}
 #waitp{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);background:rgba(12,10,9,.82);border:2px solid var(--c,#888);border-radius:22px;padding:8px 18px;text-align:center;pointer-events:none;z-index:5;max-width:calc(100vw - 24px)}
 #waitp b{display:block;font-size:17px;color:var(--c,#fff);letter-spacing:.03em}
@@ -4281,8 +4281,8 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '35';
-function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».</small><button>Recargar ahora</button></div>'; d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
+const BUILD = '36';
+function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
 function netOpenHost(code, onConn, onReady, onErr) {
@@ -4585,6 +4585,14 @@ const fsEl = document.documentElement, fsOk = !!(fsEl.requestFullscreen || fsEl.
 function toggleFS() { try { if (fsOn()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const p = (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen).call(fsEl, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); } } catch (e) {} }
 if (fsOk) { $('fsbtn').hidden = false; $('fsbtn').addEventListener('click', toggleFS); $('m-fs').hidden = false; $('m-fs').addEventListener('click', toggleFS); }
 const fsSync = () => { const on = fsOn(); $('fsbtn').textContent = on ? '⤢' : '⛶'; $('m-fs').textContent = on ? 'Salir de pantalla completa' : '⛶ Pantalla completa'; setTimeout(resize, 120); };
+// buscar actualizaciones: compara la versión publicada con la cargada y ofrece recargar
+async function checkUpdate() {
+  if (NET_LOCAL || location.protocol === 'file:' || (g && g.mode !== 'demo' && !$('end').hidden === false)) return;
+  try { const r = await fetch(location.pathname + '?nc=' + Date.now(), { cache: 'no-store' }); const t = await r.text(), m = t.match(/const BUILD = '(\d+)'/); if (m && +m[1] > +BUILD) netVerCheck(m[1]); } catch (e) {}
+}
+setTimeout(checkUpdate, 3000); setInterval(() => { if (!g || g.mode === 'demo' || !$('end').hidden) checkUpdate(); }, 90000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (!g || g.mode === 'demo')) checkUpdate(); });
+$('on-create').addEventListener('pointerdown', checkUpdate); $('on-join').addEventListener('pointerdown', checkUpdate);
 document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
 function netChatAdd(e, bcast) { NET.chat.push(e); if (NET.chat.length > 100) NET.chat.shift(); if (bcast && NET.role === 'host') netBroadcast({ t: 'chat', e }); netChatRender(); if (!e.sys && $('online').hidden === false) tone(880, 1180, .06, 'sine', .03); }
 function netChatRender() { const log = $('on-chatlog'); log.innerHTML = NET.chat.map(e => e.sys ? `<p class="sys">${esc(e.m)}</p>` : `<p style="--c:${e.c}"><b>${esc(e.n)}:</b> ${esc(e.m)}</p>`).join('') || '<p class="sys">Todavía no hay mensajes. ¡Saludá!</p>'; log.scrollTop = log.scrollHeight; }
