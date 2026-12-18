@@ -3602,9 +3602,11 @@ function drawAim(u) {
     else { const gy = groundY(x), R = w.r || 60; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x, gy - 700); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.ellipse(x, gy, (w.spread || R) * pulse, 10, 0, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 14, gy - 30); ctx.lineTo(x + 14, gy - 30); ctx.moveTo(x, gy - 44); ctx.lineTo(x, gy - 16); ctx.stroke(); }
     ctx.restore(); return;
   }
-  if (w.type === 'beam' || w.type === 'scan') {
-    ctx.strokeStyle = `rgba(${w.color || '255,120,100'},.6)`; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * 320, cy + Math.sin(a) * 320); ctx.stroke(); ctx.setLineDash([]);
+  if (w.type === 'beam' || w.type === 'scan' || w.type === 'melee') {
+    // cuerpo a cuerpo: la línea marca hacia dónde sale volando el golpeado
+    const L = w.type === 'melee' ? 170 : 320, a2 = w.type === 'melee' ? (u.face > 0 ? -clamp(u.elev || 0, -.15, 1.45) : Math.PI + clamp(u.elev || 0, -.15, 1.45)) : a;
+    ctx.strokeStyle = w.type === 'melee' ? 'rgba(255,230,160,.75)' : `rgba(${w.color || '255,120,100'},.6)`; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a2) * L, cy + Math.sin(a2) * L); ctx.stroke(); ctx.setLineDash([]);
     return;
   }
   if (w.type === 'wave') { ctx.strokeStyle = 'rgba(255,230,200,.35)'; ctx.lineWidth = 2; ctx.beginPath(); if (w.cone) ctx.arc(cx, cy, w.rad, u.face > 0 ? -.7 : Math.PI - .7, u.face > 0 ? .7 : Math.PI + .7); else ctx.arc(cx, cy, w.rad, 0, 7); ctx.stroke(); return; }
@@ -4393,7 +4395,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '49';
+const BUILD = '50';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
