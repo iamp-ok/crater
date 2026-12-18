@@ -230,7 +230,7 @@ select option{background:#1a1d24;color:#fff}
   <div id="mid"><div id="timer">30</div><div id="turnname"></div></div>
   <div id="right">
     <div id="windbox" class="card"><div><span>Viento</span><span id="windarrows"></span><span id="windtxt">0</span></div><div id="windbar"><i id="windfill"></i></div></div>
-    <div class="minis"><button id="zout" class="mini" aria-label="Alejar">−</button><button id="zin" class="mini" aria-label="Acercar">+</button><button id="mapbtn" class="mini">Mapa</button><button id="fsbtn" class="mini" aria-label="Pantalla completa" hidden>⛶</button><button id="pausebtn" class="mini" aria-label="Pausa">II</button></div>
+    <div class="minis"><button id="zout" class="mini" aria-label="Alejar">−</button><button id="zin" class="mini" aria-label="Acercar">+</button><button id="mapbtn" class="mini">Mapa</button><button id="lblbtn" class="mini" aria-label="Nombres y energía">👁</button><button id="fsbtn" class="mini" aria-label="Pantalla completa" hidden>⛶</button><button id="pausebtn" class="mini" aria-label="Pausa">II</button></div>
   </div>
 </div>
 <div id="banner"></div>
@@ -722,6 +722,7 @@ function mergeSave(s) {
   if (!s) return;
   if (s.unlocked > save.unlocked) save.unlocked = s.unlocked;
   if (typeof s.player === 'string') save.player = s.player.slice(0, 16);
+  if (['all', 'hp', 'none'].includes(s.labels)) save.labels = s.labels;
   if (Array.isArray(s.teams) && s.teams[0] && s.teams[0].name === 'Coral') s.teams[0] = DEFAULT_TEAMS()[0];
   if (typeof s.rank === 'number') { save.rank = clamp(s.rank, 0, 119); save.best = Math.max(save.rank, s.best || 0); }
   else if (s.unlocked > 1) save.rank = save.best = Math.min(119, s.unlocked - 1);
@@ -2708,7 +2709,8 @@ function update(dt) {
     if (g.phase === 'aim' && T.ai) aiStep(u, T, dt);
     else if (!T.ai) {
       if (g.phase === 'aim') {
-        if (!g.charge) g.timer -= dt;
+        const rch = NET.role === 'host' && NET.remote && g.cur && NET.remote.team === g.cur.team && NET.remote.i && NET.remote.i.ch && performance.now() - NET.remote.at < 600;
+        if (!g.charge && !rch) g.timer -= dt;
         else if (g.timer <= 0 && performance.now() - g.charge.at > 2500) releaseCharge();
         const sec = Math.ceil(g.timer);
         if (sec <= 5 && sec !== g.lastTick && sec > 0) { g.lastTick = sec; sfx.tick(); }
@@ -2795,7 +2797,9 @@ function updCamera(dt) {
     const p = g.proj[0], b = g.beams[0], v = g.veh[0];
     if (p) f = { x: p.x, y: Math.max(p.y, -150) }; else if (v && v.type === 'heli' && v.state !== 'out') f = { x: v.x, y: v.y + 150 }; else if (v && v.type === 'squad') f = { x: v.fx, y: v.fy }; else if (b) f = { x: (b.x1 + b.x2) / 2, y: Math.max((b.y1 + b.y2) / 2, b.y2 - 200) }; else if (g.flamer) f = { x: g.cur.x + g.cur.face * 80, y: g.cur.y - 30 };
   }
-  if ((g.phase === 'aim' || g.phase === 'retreat') && g.cur) f = { x: g.cur.x + g.cur.face * 80, y: g.cur.y - 80 };
+  if (g.phase === 'aim' && g.cur) f = { x: g.cur.x + g.cur.face * 80, y: g.cur.y - 80 };
+  // en la reubicación la cámara se queda en la acción, salvo que el que disparó se mueva
+  if (g.phase === 'retreat' && g.cur) { const u = g.cur; if (cam.rt !== g.turn) { cam.rt = g.turn; cam.rx = u.x; cam.ry = u.y; } if (Math.abs(u.x - cam.rx) > 4 || Math.abs(u.y - cam.ry) > 8) cam.rmov = g.turn; if (cam.rmov === g.turn) f = { x: u.x + u.face * 80, y: u.y - 80 }; }
   if (g.phase === 'settle') { const dy = g.units.find(v => v.alive && v.bye != null); if (dy) f = { x: dy.x, y: dy.y - 70 }; }
   if (f && isFinite(f.x) && isFinite(f.y)) g.focus = f;
   if (!mapView) clampPan();
@@ -3770,9 +3774,10 @@ function drawLabels(sh) {
     const [sx, sy] = toScreen(u.x, u.y, sh), T = g.teams[u.team];
     if (sx < -50 || sx > cw + 50 || sy < -50 || sy > ch + 80) continue;
     const top = sy - 65 * cam.s - 8;
+    const LM = save.labels || 'all';
     ctx.font = `700 15px ${FONT}`; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(5,5,8,.85)';
-    ctx.strokeText(u.hp, sx, top); ctx.fillStyle = T.color; ctx.fillText(u.hp, sx, top);
-    ctx.font = `600 13px ${FONT}`; ctx.strokeText(u.name.toUpperCase(), sx, top - 14); ctx.fillStyle = 'rgba(240,230,216,.92)'; ctx.fillText(u.name.toUpperCase(), sx, top - 14);
+    if (LM !== 'none') { ctx.strokeText(u.hp, sx, top); ctx.fillStyle = T.color; ctx.fillText(u.hp, sx, top); }
+    if (LM === 'all') { ctx.font = `600 13px ${FONT}`; ctx.strokeText(u.name.toUpperCase(), sx, top - 14); ctx.fillStyle = 'rgba(240,230,216,.92)'; ctx.fillText(u.name.toUpperCase(), sx, top - 14); }
     if (u === g.cur && (g.phase === 'aim' || g.phase === 'retreat')) {
       const b = Math.sin(g.time * 6) * 3; ctx.fillStyle = '#f0e6d8'; ctx.beginPath(); ctx.moveTo(sx - 6, top - 40 + b); ctx.lineTo(sx + 6, top - 40 + b); ctx.lineTo(sx, top - 32 + b); ctx.fill();
       const w = WEAPONS[T.sel];
@@ -4282,7 +4287,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '38';
+const BUILD = '40';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
@@ -4379,8 +4384,18 @@ function netReplay(list) {
 // --- invitado: disparo y saltos van al anfitrión
 fire = () => { if (NET.role === 'guest' && g && g.mode === 'net') { if (!humanAim()) return; const u = g.cur, T = g.teams[u.team]; netSend({ t: 'fire', a: { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt }, sel: T.sel, fuse: T.fuse, cf: T.cfuse }); g.charge = null; return; } return _fire(); };
 jumpKind = (u, kind) => { if (NET.role === 'guest' && g && g.mode === 'net') { if (humanMove()) netSend({ t: 'jump', k: kind }); return; } return _jumpKind(u, kind); };
-function netSend(m) { if (NET.role === 'guest' && NET.host && NET.host.open) NET.host.send(m); }
-function netBroadcast(m) { for (const c of NET.conns) if (c.open) try { c.send(m); } catch (e) {} }
+// el canal JSON de PeerJS descarta en silencio los mensajes de más de ~16 KB (así se perdían cráteres): se parten en trozos
+const NET_PART = 4000;
+function netSendC(c, m) {
+  if (!c || !c.open) return; const s = typeof m === 'string' ? m : JSON.stringify(m);
+  try { if (s.length <= NET_PART) return c.send(JSON.parse(s)); const id = NET.pid = (NET.pid || 0) + 1, n = Math.ceil(s.length / NET_PART); for (let i = 0; i < n; i++) c.send({ t: 'part', id, i, n, d: s.slice(i * NET_PART, (i + 1) * NET_PART) }); } catch (e) {}
+}
+function netUnpack(c, m) {
+  if (!m || m.t !== 'part') return m; const B = c.partBuf || (c.partBuf = {}), b = B[m.id] || (B[m.id] = { n: m.n, got: 0, a: [] });
+  if (b.a[m.i] == null) { b.a[m.i] = m.d; b.got++; } if (b.got < b.n) return null; delete B[m.id]; try { return JSON.parse(b.a.join('')); } catch (e) { return null; }
+}
+function netSend(m) { if (NET.role === 'guest' && NET.host && NET.host.open) netSendC(NET.host, m); }
+function netBroadcast(m) { const s = JSON.stringify(m); for (const c of NET.conns) if (c.open) netSendC(c, s); }
 // --- anfitrión: controles del jugador remoto durante su turno
 const REMOTE_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Enter'];
 let netSaved = null;
@@ -4396,7 +4411,8 @@ function netHostSend() {
   if (NET.role !== 'host' || !g || g.mode !== 'net') return;
   const now = performance.now(); if (now - NET.lastSend < 50) return; NET.lastSend = now;
   for (const c of NET.conns) if (c.teams && c.seen && now - c.seen > 20000) { c.seen = 0; netDrop(c); }
-  netBroadcast({ t: 's', s: snapEncode(), e: NET.ev }); NET.ev = [];
+  let ev = NET.ev; if (ev.length > 260) { let np = 0; ev = ev.filter(e => e[0] !== 'P' || ++np <= 200); }
+  netBroadcast({ t: 's', s: snapEncode(), e: ev }); NET.ev = [];
 }
 function netOnHostMsg(c, m) {
   c.seen = performance.now(); if (m.t === 'ping') return;
@@ -4406,20 +4422,20 @@ function netOnHostMsg(c, m) {
     if (old) netDrop(old);
     c.team = m.team; c.pname = pn; c.ready = true; c.seen = performance.now(); c.teams = NET.left[pn] || []; delete NET.left[pn];
     for (const ti of c.teams) if (g.teams[ti]) g.teams[ti].ai = false;
-    c.send({ t: 'chatlog', l: NET.chat.slice(-40) });
-    c.send({ t: 'start', cfg: NET.cfg, mine: c.teams, terr: NET.terrLog || [], v: BUILD });
+    netSendC(c, { t: 'chatlog', l: NET.chat.slice(-40) });
+    netSendC(c, { t: 'start', cfg: NET.cfg, mine: c.teams, terr: NET.terrLog || [], v: BUILD });
     netChatAdd({ sys: 1, m: pn + (c.teams.length ? ' volvió a la partida' : ' entró a mirar la partida') }, true);
     _banner(pn + (c.teams.length ? ' volvió a la partida' : ' está mirando'), c.team.color);
     return;
   }
-  if (m.t === 'hello') { const pn0 = String(m.pname || m.team.name).slice(0, 16), dup = NET.conns.find(o => o !== c && o.pname === pn0); let first = !c.team; if (dup) { NET.conns = NET.conns.filter(x => x !== dup); try { dup.close(); } catch (e) {} first = false; } c.team = m.team; c.pname = String(m.pname || m.team.name).slice(0, 16); c.ready = false; if (first) { c.send({ t: 'chatlog', l: NET.chat.slice(-40) }); netChatAdd({ sys: 1, m: c.pname + ' (' + m.team.name + ') entró a la sala' }, true); } netLobbyUpdate(); return; }
+  if (m.t === 'hello') { const pn0 = String(m.pname || m.team.name).slice(0, 16), dup = NET.conns.find(o => o !== c && o.pname === pn0); let first = !c.team; if (dup) { NET.conns = NET.conns.filter(x => x !== dup); try { dup.close(); } catch (e) {} first = false; } c.team = m.team; c.pname = String(m.pname || m.team.name).slice(0, 16); c.ready = false; if (first) { netSendC(c, { t: 'chatlog', l: NET.chat.slice(-40) }); netChatAdd({ sys: 1, m: c.pname + ' (' + m.team.name + ') entró a la sala' }, true); } netLobbyUpdate(); return; }
   if (m.t === 'ready') { c.ready = !!m.v; netLobbyUpdate(); return; }
   if (m.t === 'pause') { if (g && g.mode === 'net') netApplyPause(!!m.v, c.pname || 'Un jugador', true); return; }
   if (m.t === 'chat') { if (c.team && typeof m.m === 'string' && m.m.trim()) netChatAdd({ n: c.pname, c: c.team.color, m: m.m.slice(0, 200) }, true); return; }
   if (!g || g.mode !== 'net' || !g.cur) return;
   const ti = g.cur.team; if (!(c.teams || []).includes(ti)) return;
   const u = g.cur, T = g.teams[ti];
-  if (m.t === 'in') { NET.remote = { team: ti, i: m.i }; if (g.phase === 'aim') { if (m.a) { u.face = m.a.face; u.elev = m.a.elev; u.pow = m.a.pow; u.tgt = m.a.tgt; } if (m.sel && avail(T, u, m.sel)) T.sel = m.sel; if (m.fuse) T.fuse = m.fuse; if (m.cf != null) T.cfuse = m.cf; } }
+  if (m.t === 'in') { NET.remote = { team: ti, i: m.i, at: performance.now() }; if (g.phase === 'aim') { if (m.a) { u.face = m.a.face; u.elev = m.a.elev; u.pow = m.a.pow; u.tgt = m.a.tgt; } if (m.sel && avail(T, u, m.sel)) T.sel = m.sel; if (m.fuse) T.fuse = m.fuse; if (m.cf != null) T.cfuse = m.cf; } }
   else if (m.t === 'fire' && g.phase === 'aim') { Object.assign(u, { face: m.a.face, elev: m.a.elev, pow: m.a.pow, tgt: m.a.tgt }); if (avail(T, u, m.sel)) T.sel = m.sel; T.fuse = m.fuse || T.fuse; if (m.cf != null) T.cfuse = m.cf; _fire(); }
   else if (m.t === 'jump' && (g.phase === 'aim' || g.phase === 'retreat')) _jumpKind(u, m.k);
   else if (m.t === 'act') llamaAct(ti);
@@ -4454,7 +4470,7 @@ function guestTick(dt) {
     if (g.charge && g.charge.pw) { g.charge.t += dt; u.pow = Math.min(1, .05 + g.charge.t / 1.5); if (Math.floor(g.charge.t * 12) !== g.charge.b) { g.charge.b = Math.floor(g.charge.t * 12); sfx.charge(u.pow); } }
   }
   if (mine && (g.phase === 'aim' || g.phase === 'retreat' || g.phase === 'fly')) {
-    guestInT += dt; if (guestInT > .05) { guestInT = 0; const T = g.teams[u.team]; netSend({ t: 'in', i: { l: hold.l, r: hold.r, j: hold.j, ArrowLeft: keys.ArrowLeft, ArrowRight: keys.ArrowRight, ArrowUp: keys.ArrowUp, Enter: keys.Enter }, a: { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt }, sel: T.sel, fuse: T.fuse, cf: T.cfuse }); }
+    guestInT += dt; if (guestInT > .05) { guestInT = 0; const T = g.teams[u.team]; netSend({ t: 'in', i: { ch: !!g.charge, l: hold.l, r: hold.r, j: hold.j, ArrowLeft: keys.ArrowLeft, ArrowRight: keys.ArrowRight, ArrowUp: keys.ArrowUp, Enter: keys.Enter }, a: { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt }, sel: T.sel, fuse: T.fuse, cf: T.cfuse }); }
   }
   if (g.phase === 'over') { g.overT = (g.overT || 0) + dt; if (g.overT > 5.4 && !NET.shownEnd) { NET.shownEnd = true; showEnd(); } }
   if (NET.lastRecv && performance.now() - NET.lastRecv > 8000 && !netRe) { NET.lastRecv = 0; netReconnect(); }
@@ -4488,7 +4504,7 @@ function netCreate() {
   netLeave(); unlockAudio(); NET.role = 'host'; NET.code = Array.from({ length: 4 }, () => ROOM_CH[Math.random() * ROOM_CH.length | 0]).join(''); NET.conns = []; netMsg('Creando la sala…'); renderOnline();
   netOpenHost(NET.code, c => {
     c.on('open', () => { NET.conns.push(c); });
-    c.on('data', m => netOnHostMsg(c, m));
+    c.on('data', m => { m = netUnpack(c, m); if (m) netOnHostMsg(c, m); });
     c.on('close', () => netDrop(c));
   }, () => { netMsg(''); netLobbyUpdate(); }, e => { if (e === 'dup') return netCreate(); netMsg('No se pudo crear la sala: ' + e); NET.role = null; renderOnline(); });
 }
@@ -4537,9 +4553,9 @@ function netGuestConnect(code, onOk, onFail) {
   let done = false;
   netOpenGuest(code, c => {
     if (done) return; done = true; NET.host = c; NET.lastRecv = performance.now(); netMsg('');
-    c.on('data', m => { if (NET.host !== c) return; if (netRe && (m.t === 'start' || m.t === 's' || m.t === 'lobby')) netReDone(); netOnGuestMsg(m); });
+    c.on('data', m => { if (NET.host !== c) return; m = netUnpack(c, m); if (!m) return; if (netRe && (m.t === 'start' || m.t === 's' || m.t === 'lobby')) netReDone(); netOnGuestMsg(m); });
     c.on('close', () => { if (NET.host !== c) return; netConnGone(); });
-    c.send({ t: 'hello', team: netTeamDef(), pname: netPName(), v: BUILD }); netSessSave(); onOk && onOk();
+    netSendC(c, { t: 'hello', team: netTeamDef(), pname: netPName(), v: BUILD }); netSessSave(); onOk && onOk();
   }, e => { if (done) return; done = true; onFail(e); });
 }
 function netConnGone() { if (NET.role !== 'guest') return; if (NET.code) netReconnect(); else netLost('El anfitrión cerró la sala.'); }
@@ -4565,7 +4581,7 @@ function netStartGame() {
   const cfg = { mode: 'net', super: true, theme: R.theme && R.theme !== 'rand' ? R.theme : THEME_KEYS[Math.random() * THEME_KEYS.length | 0], terrain: R.map === 'rand' ? TERRAINS[Math.random() * TERRAINS.length | 0] : R.map, wind: 1.1, tide: 0, mines: 4, crates: 1, ammo: 'normal', time: +R.time, sides: teams.length === 2, teams, seed: Math.random() * 1e9 | 0, fixedSeed: 1 };
   NET.mine = [0]; for (const c of NET.conns) { c.teams = []; c.seen = performance.now(); }
   who.forEach((c, i) => { if (c && c !== 'bot') c.teams.push(i); });
-  for (const c of NET.conns) if (c.open && c.team) c.send({ t: 'start', cfg, mine: c.teams, v: BUILD });
+  for (const c of NET.conns) if (c.open && c.team) netSendC(c, { t: 'start', cfg, mine: c.teams, v: BUILD });
   netWake(true); NET.ev = []; NET.shownEnd = false; NET.cfg = cfg; NET.left = {}; NET.terrLog = null; launch(cfg); NET.terrLog = []; NET.ev = [];
 }
 $('m-online').addEventListener('click', () => { unlockAudio(); netMsg(''); renderOnline(); });
@@ -4586,6 +4602,10 @@ $('m-resume').addEventListener('click', netResume);
 $('netre-x').addEventListener('click', () => { netSessClear(); netLost(''); toMenu(); });
 updResumeBtn();
 // pantalla completa (Android, PC y iPad; el iPhone no lo permite en el navegador)
+const LBL = [['all', 'Nombres y energía visibles'], ['hp', 'Solo energía'], ['none', 'Sin nombres ni energía']];
+function lblSync() { const m = save.labels || 'all'; $('lblbtn').textContent = m === 'all' ? '👁' : m === 'hp' ? '♥' : '⦸'; $('lblbtn').title = LBL.find(x => x[0] === m)[1]; }
+$('lblbtn').addEventListener('click', () => { const i = LBL.findIndex(x => x[0] === (save.labels || 'all')); save.labels = LBL[(i + 1) % 3][0]; persist(); lblSync(); if (g && g.mode !== 'demo') (typeof _banner === 'function' ? _banner : banner)(LBL[(i + 1) % 3][1], '#f0e6d8'); });
+lblSync();
 const fsEl = document.documentElement, fsOk = !!(fsEl.requestFullscreen || fsEl.webkitRequestFullscreen), fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 function toggleFS() { try { if (fsOn()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const p = (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen).call(fsEl, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); } } catch (e) {} }
 if (fsOk) { $('fsbtn').hidden = false; $('fsbtn').addEventListener('click', toggleFS); $('m-fs').hidden = false; $('m-fs').addEventListener('click', toggleFS); }
@@ -4620,10 +4640,22 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
+// anfitrión en segundo plano: el navegador frena requestAnimationFrame, así que un worker marca el ritmo y la partida sigue para todos
+let bgLast = 0;
+try {
+  const wk = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 50);'], { type: 'text/javascript' })));
+  wk.onmessage = () => {
+    const now = performance.now();
+    if (!document.hidden || NET.role !== 'host' || !g || g.mode !== 'net') { bgLast = 0; return; }
+    const dt = bgLast ? Math.min(.25, (now - bgLast) / 1000) : .05; bgLast = now;
+    if (!paused) { acc += dt; let n = 0; while (acc >= 1 / 60 && n++ < 20) { netHostPre(); update(1 / 60); netHostPost(); acc -= 1 / 60; } }
+    netHostSend();
+  };
+} catch (e) {}
 function start(data) {
   if (data && data.save) { mergeSave(data.save); persist(); }
   window.claude?.hot?.snapshot?.(() => ({ save }));
-  resize(); startDemo(); show('menu');
+  resize(); startDemo(); show('menu'); try { lblSync(); } catch (e) {}
   requestAnimationFrame(t => { last = t; frame(t); });
 }
 window.__crater = { get g() { return g; }, get NET() { return NET; }, netReconnect: () => netReconnect(), setAC(a) { AC = a; BUS = null; noiseBuf = null; }, customPlaying: () => !!customSrc, sfx, grunt, unlockAudio, bus: () => bus(), get AC() { return AC; }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, startCamp, launch, fire, cam, save, campaignCfg, drawChar, step: n => { for (let i = 0; i < n && g; i++) update(1 / 60); } };
