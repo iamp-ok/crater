@@ -408,7 +408,7 @@ select option{background:#1a1d24;color:#fff}
    ====================================================================== */
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
-const SEA_X = 700, H = 1000, MAXV = 820, WINDA = 230, UR = 13, CY = 20, SH = 33;
+const SEA_X = 700, H = 1000, MAXV = 960, WINDA = 230, US = 1.25, UR = 16, CY = 25, SH = 41;
 const FONT = '"Barlow Condensed", system-ui, sans-serif';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -692,7 +692,7 @@ const THEMES = {
 };
 const THEME_KEYS = Object.keys(THEMES);
 let TH = THEMES.atardecer;
-function mapWidth(cfg) { const n = (cfg.teams || []).reduce((a, t) => a + (t.members ? t.members.length : 4), 0) || 8; return Math.round(clamp(1250 + n * 120 + (cfg.teams || []).length * 90, 1700, 3000) / 10) * 10; }
+function mapWidth(cfg) { const n = (cfg.teams || []).reduce((a, t) => a + (t.members ? t.members.length : 4), 0) || 8; return Math.round(clamp(1050 + n * 100 + (cfg.teams || []).length * 80, 1500, 2700) / 10) * 10; }
 function applyTheme() {
   if (!ctx || !cw) return;
   skyGrad = ctx.createLinearGradient(0, 0, 0, ch); TH.sky.forEach((c, i) => skyGrad.addColorStop([0, .4, .72, 1][i], c));
@@ -3383,7 +3383,7 @@ function render(dt) {
   for (const cp of g.capes) {
     const u = cp.u; if (!u.alive) continue; const k = cp.t / 1.1, sp = Math.sin(Math.min(1, k * 1.6) * Math.PI / 2) * (k > .75 ? 1 - (k - .75) * 4 : 1);
     const A = CLASSES[u.cls].a, col = typeof A.cape === 'string' ? A.cape : u.cls === 'estelar' ? '#b8302a' : u.cls === 'trueno' ? '#9a2a2a' : g.teams[u.team].dark;
-    ctx.save(); ctx.translate(u.x, u.y - 33); ctx.globalAlpha = .95; ctx.fillStyle = col; ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = .8;
+    ctx.save(); ctx.translate(u.x, u.y - 41); ctx.scale(US, US); ctx.globalAlpha = .95; ctx.fillStyle = col; ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = .8;
     for (const s of [-1, 1]) { const R = 8 + 34 * sp; ctx.beginPath(); ctx.moveTo(0, -2); for (let i = 0; i <= 8; i++) { const a = -.5 + i / 8 * 1.9, rr = R * (i % 2 ? .82 : 1); ctx.lineTo(s * Math.cos(a) * rr, Math.sin(a) * rr * .85 + Math.sin(g.time * 18 + i) * 1.5 * sp); } ctx.lineTo(s * 3, 26); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     ctx.restore();
   }
@@ -3546,7 +3546,7 @@ function drawAim(u) {
 }
 function drawUnit(u) {
   const T = g.teams[u.team], act = u === g.cur && (g.phase === 'aim' || g.phase === 'retreat');
-  ctx.save(); ctx.translate(u.x, u.y);
+  ctx.save(); ctx.translate(u.x, u.y); ctx.scale(US, US);
   const A = CLASSES[u.cls].a;
   if (act) { ctx.globalCompositeOperation = 'lighter'; glow(0, -22, 32, A && A.aura ? A.aura : T.color, A && A.aura ? .45 + .2 * Math.sin(g.time * 9) : .16); ctx.globalCompositeOperation = 'source-over'; }
   if (u.rot) { ctx.translate(0, -20); ctx.rotate(u.rot); ctx.translate(0, 20); }
@@ -3768,7 +3768,7 @@ function drawLabels(sh) {
     if (!u.alive) continue;
     const [sx, sy] = toScreen(u.x, u.y, sh), T = g.teams[u.team];
     if (sx < -50 || sx > cw + 50 || sy < -50 || sy > ch + 80) continue;
-    const top = sy - 52 * cam.s - 8;
+    const top = sy - 65 * cam.s - 8;
     ctx.font = `700 15px ${FONT}`; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(5,5,8,.85)';
     ctx.strokeText(u.hp, sx, top); ctx.fillStyle = T.color; ctx.fillText(u.hp, sx, top);
     ctx.font = `600 13px ${FONT}`; ctx.strokeText(u.name.toUpperCase(), sx, top - 14); ctx.fillStyle = 'rgba(240,230,216,.92)'; ctx.fillText(u.name.toUpperCase(), sx, top - 14);
@@ -4280,7 +4280,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '33';
+const BUILD = '34';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».</small><button>Recargar ahora</button></div>'; d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
