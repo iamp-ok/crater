@@ -626,8 +626,10 @@ function squadOf(T) {
   const n = {}; for (const m of T.members || []) { const q = SQUAD_OF_CLS[m.cls]; if (q) n[q] = (n[q] || 0) + 1; }
   return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || 'drones';
 }
-function avail(T, u, k) { const w = WEAPONS[k]; if (w && w.squad) return squadOf(T) === k && T.ammo[k] > 0; if (!w || !(T.ammo[k] > 0) || !owns(k, u.cls)) return false; if (w.own && !w.nocd && u.pcd > 0) return false; if (DELAY[k] && (T.turns || 0) < DELAY[k]) return false; return true; }
-function lockTxt(T, u, k) { const w = WEAPONS[k]; if (w.own && !w.nocd && u.pcd > 0) return `recarga: ${u.pcd} turno${u.pcd > 1 ? 's' : ''}`; if (DELAY[k] && (T.turns || 0) < DELAY[k]) return `desde la ronda ${DELAY[k]}`; return null; }
+// colgado de la cuerda o el bungee solo se pueden dejar explosivos (o volver a usar la cuerda)
+const ropeOk = (u, k) => !(u && u.rope) || k === 'cuerda' || k === 'bungee' || canDepo(k);
+function avail(T, u, k) { const w = WEAPONS[k]; if (!ropeOk(u, k)) return false; if (w && w.squad) return squadOf(T) === k && T.ammo[k] > 0; if (!w || !(T.ammo[k] > 0) || !owns(k, u.cls)) return false; if (w.own && !w.nocd && u.pcd > 0) return false; if (DELAY[k] && (T.turns || 0) < DELAY[k]) return false; return true; }
+function lockTxt(T, u, k) { const w = WEAPONS[k]; if (!ropeOk(u, k)) return 'colgado solo podés dejar explosivos'; if (w.own && !w.nocd && u.pcd > 0) return `recarga: ${u.pcd} turno${u.pcd > 1 ? 's' : ''}`; if (DELAY[k] && (T.turns || 0) < DELAY[k]) return `desde la ronda ${DELAY[k]}`; return null; }
 
 /* ---------------- Equipos ---------------- */
 const DEFAULT_TEAMS = () => [
@@ -1553,7 +1555,8 @@ function depoFire() { if (!humanAim() || !canDepo(g.teams[g.cur.team].sel)) retu
 function fire() {
   if (g.phase !== 'aim') return;
   const u = g.cur, T = g.teams[u.team], k = T.sel, w = WEAPONS[k];
-  fireCore();
+  const dep0 = g.depo; if (u.rope && canDepo(k)) g.depo = true; // colgado, Fuego lo deja caer
+  try { fireCore(); } finally { g.depo = dep0; }
   if (g.phase === 'fly' && g.mode !== 'demo' && !T.ai && u.alive && !(k === 'llama' || w.act2)) { g.phase = 'retreat'; g.retreat = ESC_T; g.retreated = true; }
 }
 function fireCore() {
@@ -4287,6 +4290,7 @@ holdBtn('bj', 'j', jumpPress); holdBtn('bdn', 'dn'); $('bdrop').addEventListener
 $('bj').addEventListener('pointerup', jumpRelease); $('bj').addEventListener('pointercancel', jumpRelease);
 function startCharge() {
   if (!humanAim() || g.charge) return;
+  if (g.cur.rope) { fire(); return; } // colgado no se carga potencia: se deja caer al toque
   const k = g.teams[g.cur.team].sel;
   g.charge = { t: 0, saved: g.cur.pow, b: -1, pw: usesPow(k), at: performance.now() };
   if (g.charge.pw) g.cur.pow = .05;
@@ -4389,7 +4393,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '48';
+const BUILD = '49';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
