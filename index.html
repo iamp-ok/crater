@@ -1550,7 +1550,7 @@ function afterUse(T, k) { if (!(T.ammo[k] > 0)) T.sel = 'cohete'; g.cur.tgt = nu
 function muzzle(u, a) { return [u.x + Math.cos(a) * 18, u.y - SH + Math.sin(a) * 18]; }
 // al disparar, el que dispara tiene 3 s para escapar mientras el arma vuela (salvo las que se manejan en el aire)
 const ESC_T = 3;
-const canDepo = k => { const w = WEAPONS[k]; return !!w && ((w.type === 'proj' && (w.fuse || w.contactOpt)) || w.type === 'walker'); };
+const canDepo = k => { const w = WEAPONS[k]; return !!w && ((w.type === 'proj' && (w.fuse || w.contactOpt)) || w.type === 'walker' || w.type === 'drop' || w.type === 'mine'); };
 function depoFire() { if (!humanAim() || !canDepo(g.teams[g.cur.team].sel)) return; g.charge = null; g.depo = true; try { fire(); } finally { g.depo = false; } }
 function fire() {
   if (g.phase !== 'aim') return;
@@ -4413,7 +4413,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '51';
+const BUILD = '52';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
