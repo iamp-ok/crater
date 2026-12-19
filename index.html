@@ -45,6 +45,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #bf.act{animation:actp .6s ease-in-out infinite alternate;font-size:15px}@keyframes actp{to{transform:scale(1.12);box-shadow:0 0 22px #ffd35a}}
 #verbox{position:fixed;inset:0;background:rgba(8,6,5,.7);display:grid;place-items:center;z-index:40}#verbox>div{background:#16110e;border:2px solid #e8552a;border-radius:16px;padding:18px 22px;text-align:center;max-width:min(380px,calc(100vw - 32px))}#verbox b{display:block;font-size:19px;color:#ffb38a}#verbox small{display:block;margin:8px 0 14px;font-size:13px;opacity:.85}#verbox .later{background:rgba(255,255,255,.1);margin-left:8px}#verbox button{padding:10px 18px;border-radius:10px;background:#e8552a;color:#fff;font-weight:800}
 #netre{position:fixed;inset:0;background:rgba(8,6,5,.55);display:grid;place-items:center;z-index:30}#netre>div{background:rgba(18,14,12,.95);border:2px solid #d4a017;border-radius:16px;padding:18px 22px;text-align:center;max-width:min(360px,calc(100vw - 32px))}#netre b{display:block;font-size:20px;color:#ffd35a}#netre b::after{content:'';display:inline-block;width:14px;height:14px;margin-left:10px;border:3px solid #ffd35a;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}@keyframes spin{to{transform:rotate(360deg)}}#netre small{display:block;margin:8px 0 14px;opacity:.85;font-size:13px}#netre button{padding:9px 16px;border-radius:10px;background:rgba(255,255,255,.1);font-weight:700}
+#replay{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);background:rgba(12,10,9,.85);border:2px solid #e8552a;border-radius:18px;padding:8px 14px;text-align:center;z-index:30;display:grid;gap:4px;justify-items:center}
+#replay b{font-size:16px;color:#f2c14e;letter-spacing:.04em}#replay small{font-size:13px;opacity:.9}
+#qcbar{position:fixed;right:10px;top:calc(env(safe-area-inset-top) + 104px);display:grid;gap:6px;z-index:8}#qcbar button{background:rgba(12,10,9,.85);color:#f0e6d8;border:1px solid var(--line);border-radius:14px;padding:7px 12px;font:700 14px inherit;font-family:inherit;cursor:pointer;text-align:left}
+.awards{display:grid;gap:6px;margin:10px auto 4px;max-width:420px;text-align:left}.awards div{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.05);border-radius:10px;padding:6px 10px}.awards i{font-style:normal;font-size:22px}.awards b{display:block;font-size:12px;opacity:.75;text-transform:uppercase;letter-spacing:.05em}.awards span{font-weight:700}
 #waitp{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);background:rgba(12,10,9,.82);border:2px solid var(--c,#888);border-radius:22px;padding:8px 18px;text-align:center;pointer-events:none;z-index:5;max-width:calc(100vw - 24px)}
 #waitp b{display:block;font-size:17px;color:var(--c,#fff);letter-spacing:.03em}
 #waitp small{display:block;font-size:12px;opacity:.8;margin-top:2px}
@@ -231,7 +235,7 @@ select option{background:#1a1d24;color:#fff}
   <div id="mid"><div id="timer">30</div><div id="turnname"></div><div id="turnteam"></div></div>
   <div id="right">
     <div id="windbox" class="card"><div><span>Viento</span><span id="windarrows"></span><span id="windtxt">0</span></div><div id="windbar"><i id="windfill"></i></div></div>
-    <div class="minis"><button id="zout" class="mini" aria-label="Alejar">−</button><button id="zin" class="mini" aria-label="Acercar">+</button><button id="mapbtn" class="mini">Mapa</button><button id="lblbtn" class="mini" aria-label="Nombres y energía">👁</button><button id="fsbtn" class="mini" aria-label="Pantalla completa" hidden>⛶</button><button id="pausebtn" class="mini" aria-label="Pausa">II</button></div>
+    <div class="minis"><button id="zout" class="mini" aria-label="Alejar">−</button><button id="zin" class="mini" aria-label="Acercar">+</button><button id="mapbtn" class="mini">Mapa</button><button id="lblbtn" class="mini" aria-label="Nombres y energía">👁</button><button id="qcbtn" class="mini" aria-label="Frases rápidas" hidden>💬</button><button id="fsbtn" class="mini" aria-label="Pantalla completa" hidden>⛶</button><button id="pausebtn" class="mini" aria-label="Pausa">II</button></div>
   </div>
 </div>
 <div id="banner"></div>
@@ -255,6 +259,8 @@ select option{background:#1a1d24;color:#fff}
 </div>
 <div id="netre" hidden><div><b>Reconectando con la sala…</b><small id="netre-s">Un momento, volvés solo a tu equipo.</small><button id="netre-x">Salir de la partida</button></div></div>
 <div id="waitp" hidden><b id="waitn"></b><small id="waits"></small></div>
+<div id="replay" hidden><b>▶ Repetición · mejor jugada</b><small id="replay-s"></small><button id="replay-x" class="mini">Saltar ⏭</button></div>
+<div id="qcbar" hidden></div>
 <div id="picker" hidden></div>
 
 <section id="menu" class="ov">
@@ -385,6 +391,7 @@ select option{background:#1a1d24;color:#fff}
   <div class="box">
     <h2 id="end-t"></h2>
     <p class="sub" id="end-s"></p>
+    <div class="awards" id="end-aw"></div>
     <div class="btns">
       <button class="big main" id="e-next">Siguiente nivel</button>
       <button class="big" id="e-retry">Reintentar</button>
@@ -616,8 +623,11 @@ const powersFor = (u, T) => { const a = powersOf(u.cls); if (a.length || !(g && 
 const powersOf = cls => (g && g.cfg && g.cfg.super === false && g.mode !== 'menu') ? [] : WKEYS.filter(k => WEAPONS[k].own && WEAPONS[k].own.includes(cls));
 const allPowersOf = cls => WKEYS.filter(k => WEAPONS[k].own && WEAPONS[k].own.includes(cls));
 const owns = (k, cls) => !WEAPONS[k].own || WEAPONS[k].own.includes(cls);
+// cajas: pocas y valiosas (armas fuertes que se pueden usar enseguida)
+const CRATE_PRIME = ['bendita', 'banana', 'balistico', 'burro', 'agujero', 'termobarica', 'napalm', 'heli', 'llama', 'piano', 'mega', 'bombardero', 'artilleria', 'teleport', 'jetpack'];
 const CRATE_POOL = ['mega', 'misil', 'mortero', 'dinamita', 'racimog', 'pegajosa', 'incendiaria', 'teleport', 'jetpack', 'rata', 'pato', 'lavarropas', 'vinilo', 'iman', 'gas', 'abejas', 'saltarina', 'gnomo', 'agujero', 'barril', 'roca', 'bate', 'motosierra', 'bombardero'];
 // armas pesadas: se habilitan desde cierta ronda del equipo
+const QC = ['¡Ups!', '¡Tomá!', 'Buen tiro', '¡Noooo!', 'Jajaja', '¡Ya vas a ver!'];
 const DELAY = { llama: 3, piano: 3, burro: 4, bendita: 3, banana: 2, aereo: 2, bombardero: 4, napalm: 4, heli: 4, artilleria: 4, balistico: 5, termobarica: 4, gnomo: 3, agujero: 3, orbital: 3, tormenta: 3, esfera: 3 };
 const HEAVY = k => !!DELAY[k];
 const SQUAD_BY_NAME = { 'Flota Nébula': 'drones', 'Guerreros Ki': 'kiaura', 'Escuadrón Vengador': 'portales', 'Liga Estelar': 'liga', 'La Noche': 'murcielagos', 'Los Ruidosos': 'pogo', 'La Orden': 'muchachos', 'Los Bichos': 'plaga' };
@@ -630,8 +640,8 @@ function squadOf(T) {
 }
 // colgado de la cuerda o el bungee solo se pueden dejar explosivos (o volver a usar la cuerda)
 const ropeOk = (u, k) => !(u && u.rope) || canDepo(k);
-function avail(T, u, k) { const w = WEAPONS[k]; if (!ropeOk(u, k)) return false; if (w && w.squad) return squadOf(T) === k && T.ammo[k] > 0; if (!w || !(T.ammo[k] > 0) || !owns(k, u.cls)) return false; if (w.own && !w.nocd && u.pcd > 0) return false; if (DELAY[k] && (T.turns || 0) < DELAY[k]) return false; return true; }
-function lockTxt(T, u, k) { const w = WEAPONS[k]; if (!ropeOk(u, k)) return 'colgado solo podés dejar explosivos'; if (w.own && !w.nocd && u.pcd > 0) return `recarga: ${u.pcd} turno${u.pcd > 1 ? 's' : ''}`; if (DELAY[k] && (T.turns || 0) < DELAY[k]) return `desde la ronda ${DELAY[k]}`; return null; }
+function avail(T, u, k) { const w = WEAPONS[k]; if (!ropeOk(u, k)) return false; if (w && w.squad) return squadOf(T) === k && T.ammo[k] > 0; if (!w || !(T.ammo[k] > 0) || !owns(k, u.cls)) return false; if (w.own && !w.nocd && u.pcd > 0) return false; if (DELAY[k] && (T.turns || 0) < DELAY[k] && !(T.free && T.free[k])) return false; return true; }
+function lockTxt(T, u, k) { const w = WEAPONS[k]; if (!ropeOk(u, k)) return 'colgado solo podés dejar explosivos'; if (w.own && !w.nocd && u.pcd > 0) return `recarga: ${u.pcd} turno${u.pcd > 1 ? 's' : ''}`; if (DELAY[k] && (T.turns || 0) < DELAY[k] && !(T.free && T.free[k])) return `desde la ronda ${DELAY[k]}`; return null; }
 
 /* ---------------- Equipos ---------------- */
 const DEFAULT_TEAMS = () => [
@@ -714,6 +724,7 @@ const RULES = [
   { k: 'super', n: 'Modo superhéroe', o: [['si', 'Sí: poderes activados'], ['no', 'No: solo armas']] },
   { k: 'size', n: 'Integrantes por equipo', o: [['team', 'Los del equipo'], ['2', '2'], ['4', '4'], ['6', '6'], ['8', '8'], ['10', '10'], ['12', '12'], ['15', '15']] },
   { k: 'theme', n: 'Escenario', o: [['rand', 'Aleatorio'], ['atardecer', 'Atardecer de guerra'], ['esmeralda', 'Planeta esmeralda'], ['bloques', 'Reino de bloques'], ['gotica', 'Ciudad gótica'], ['playa', 'Playa'], ['galaxia', 'Galaxia (gravedad baja)']] },
+  { k: 'weather', n: 'Clima', o: [['auto', 'Al azar'], ['calmo', 'Despejado'], ['viento', 'Viento que cambia'], ['niebla', 'Niebla'], ['noche', 'Noche']] },
   { k: 'map', n: 'Forma del mapa', o: [['rand', 'Aleatorio'], ['colinas', 'Colinas'], ['islas', 'Islas'], ['canon', 'Cañón'], ['cuevas', 'Cavernas'], ['picos', 'Picos'], ['ciudad', 'Ciudad en ruinas'], ['montana', 'Montaña'], ['puentes', 'Puentes colgantes']] },
   { k: 'time', n: 'Tiempo por turno', o: [['20', '20 s'], ['30', '30 s'], ['45', '45 s'], ['60', '60 s'], ['90', '90 s']] },
   { k: 'hp', n: 'Vida inicial', o: [['50', '50'], ['100', '100'], ['150', '150'], ['200', '200']] },
@@ -726,7 +737,7 @@ const RULES = [
 ];
 
 /* ---------------- Guardado ---------------- */
-let save = { v: 4, unlocked: 1, rank: 0, best: 0, campTeam: 0, campSuper: true, teams: DEFAULT_TEAMS(), custom: { slots: [[1, 'h'], [2, 'ia'], [-1, 'ia'], [-1, 'ia']], theme: 'rand', map: 'rand', time: '30', hp: '100', wind: '1.1', tide: '0', mines: '4', crates: '1', ammo: 'normal', ai: 'normal', super: 'si', size: 'team' } };
+let save = { v: 4, unlocked: 1, rank: 0, best: 0, campTeam: 0, campSuper: true, teams: DEFAULT_TEAMS(), custom: { slots: [[1, 'h'], [2, 'ia'], [-1, 'ia'], [-1, 'ia']], theme: 'rand', weather: 'auto', map: 'rand', time: '30', hp: '100', wind: '1.1', tide: '0', mines: '4', crates: '1', ammo: 'normal', ai: 'normal', super: 'si', size: 'team' } };
 function mergeSave(s) {
   if (!s) return;
   if (s.unlocked > save.unlocked) save.unlocked = s.unlocked;
@@ -1323,7 +1334,8 @@ function groundY(x) { const y = surfaceY(clamp(x, 0, W - 1)); return y < 0 ? g.w
 /* ---------------- Partida ---------------- */
 // cfg: { mode, seed, terrain, wind, tide, mines, crates, ammo, time, sides, teams:[{name,color,members,ai,err,perr,hp}] }
 function newGame(cfg) {
-  { const tr = mulberry((cfg.seed || 1) ^ 0x7e3a); const tk = THEMES[cfg.theme] ? cfg.theme : THEME_KEYS[tr() * THEME_KEYS.length | 0]; cfg.theme = tk; TH = THEMES[tk]; W = cfg.mode === 'demo' ? 3000 : (cfg.w || mapWidth(cfg)); cfg.w = W; G = 420 * TH.grav; applyTheme(); }
+  { const tr = mulberry((cfg.seed || 1) ^ 0x7e3a); const tk = THEMES[cfg.theme] ? cfg.theme : THEME_KEYS[tr() * THEME_KEYS.length | 0]; cfg.theme = tk; TH = THEMES[tk]; W = cfg.mode === 'demo' ? 3000 : (cfg.w || mapWidth(cfg)); cfg.w = W; G = 420 * TH.grav; applyTheme();
+    if (!cfg.weather || cfg.mode === 'demo' || cfg.mode === 'camp') cfg.weather = 'calmo'; else if (cfg.weather === 'auto') { const r = tr(); cfg.weather = r < .45 ? 'calmo' : r < .65 ? 'viento' : r < .82 ? 'niebla' : 'noche'; } }
   g = {
     mode: cfg.mode, cfg, seed: cfg.seed, rng: mulberry(cfg.seed), solid: new Uint8Array(W * H), terr: document.createElement('canvas'), tctx: null,
     water: H - 46, wind: 0, decor: [], gas: [], sinkers: [], capes: [], teams: [], units: [], proj: [], mines: [], fires: [], crates: [], veh: [], sched: [], bolts: [], beams: [], parts: [], lights: [], rings: [], texts: [],
@@ -1364,7 +1376,56 @@ function spawnPos(side) {
 }
 const aliveOf = ti => g.units.filter(u => u.alive && u.team === ti);
 
+// repetición de la mejor jugada: se graba cada turno (fotos del estado + efectos) y al final se repite la mejor
+const REC = { tlog: [], cur: null, best: null, play: null, shown: false, quiet: false, lastS: null, acc: 0 };
+function recReset() { Object.assign(REC, { tlog: [], cur: null, best: null, play: null, shown: false, quiet: false, lastS: null, acc: 0 }); const r = $('replay'); if (r) r.hidden = true; }
+function recEv(e) {
+  if (REC.play || !g || g.mode === 'demo') return;
+  if (e[0] === 'c' || e[0] === 'b') REC.tlog.push(e);
+  if (REC.cur && REC.cur.frames.length < 600 && (e[0] !== 'P' || REC.cur.np++ < 260)) REC.cur.ev.push(e);
+}
+function recStart(firstS) { if (REC.play || REC.cur || !g || g.mode === 'demo') return; REC.cur = { tl: REC.tlog.length, frames: [], ev: [], np: 0, t0: performance.now() }; if (firstS) REC.cur.frames.push({ s: firstS, e: [] }); }
+function recFrame(sTxt) { const c = REC.cur; if (!c || c.frames.length >= 600) return; c.frames.push({ s: sTxt, e: c.ev }); c.ev = []; c.np = 0; }
+function recTick(dt) {
+  if (!g || g.mode === 'demo' || REC.play) return;
+  const c = REC.cur; if (!c) return;
+  if (!(NET.role === 'guest' && g.mode === 'net')) { REC.acc += dt; if (REC.acc >= .05) { REC.acc = 0; recFrame(snapEncode()); } }
+  if ((g.phase === 'aim' || g.phase === 'over') && c.frames.length >= 6) {
+    const L = g.lastTurn; REC.cur = null;
+    if (L && L.score > 0 && c.frames.length > 4 && (!REC.best || L.score > REC.best.score)) REC.best = { ...c, score: L.score, name: L.name, team: L.team, d: L.d, k: L.k };
+  }
+}
+function startReplay() {
+  const B = REC.best; REC.saved = g; REC.quiet = true; NET.replaying = true;
+  try { newGame({ ...g.cfg }); for (const e of REC.tlog.slice(0, B.tl)) (e[0] === 'c' ? _carve : _build)(...e[1]); }
+  finally { NET.replaying = false; REC.quiet = false; }
+  g.parts = []; g.texts = []; g.endFx = { done: 1 }; $('banner').classList.remove('show');
+  REC.play = { i: 0, acc: 0, B, end: 0 }; setPlaying(false);
+  const T = REC.saved.teams[B.team]; $('replay-s').innerHTML = `<span style="color:${T ? T.color : '#fff'}">${esc(B.name)}</span> · ${B.d} de daño${B.k ? ' · ' + B.k + (B.k > 1 ? ' eliminados' : ' eliminado') : ''}`; $('replay').hidden = false;
+}
+function replayTick(dt) {
+  const R = REC.play, B = R.B; R.acc += dt;
+  g.time += dt; g.shake = Math.max(0, (g.shake || 0) - dt * 45); g.flash = Math.max(0, (g.flash || 0) - dt * 1.6);
+  while (R.acc >= .05 && R.i < B.frames.length) { R.acc -= .05; const f = B.frames[R.i++]; netReplay(f.e || []); try { snapApply(f.s); } catch (e) {} }
+  updParticles(dt);
+  for (const p of g.proj) if (!p.stuck && !p.dead) { p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt; }
+  for (const k of ['beams', 'bolts', 'lights', 'rings']) if (g[k]) { for (const b of g[k]) b.life -= dt; g[k] = g[k].filter(b => b.life > 0); }
+  for (const t of g.texts) { t.life -= dt; t.y -= 22 * dt; } g.texts = g.texts.filter(t => t.life > 0);
+  if (R.i >= B.frames.length) { R.end += dt; if (R.end > 1.2) endReplay(); }
+}
+function endReplay() { if (!REC.play) return; REC.play = null; REC.shown = true; if (REC.saved) g = REC.saved; REC.saved = null; $('replay').hidden = true; NET.lastRecv = performance.now(); showEndNow(); }
+// estadísticas de la partida (para los premios del final y la mejor jugada)
+function stOf(u) { const i = g.units.indexOf(u); g.st = g.st || {}; return g.st[i] || (g.st[i] = { d: 0, k: 0, s: 0, sk: 0 }); }
+function statHit(u, dmg) { const a = g.cur; if (!a || g.mode === 'demo' || REC.play) return; const s = stOf(a); if (u.team === a.team) s.s += dmg; else { s.d += dmg; g.tdmg = (g.tdmg || 0) + dmg; } }
+function statTurn() {
+  const a = g.cur; if (!a || g.mode === 'demo' || !g.aliveAt) return;
+  let k = 0; g.units.forEach((v, i) => { if (g.aliveAt[i] && !v.alive) { const s = stOf(a); if (v.team === a.team) s.sk++; else { s.k++; k++; } } });
+  const sc = (g.tdmg || 0) + k * 40; g.lastTurn = { n: g.turn, score: sc, name: a.name, team: a.team, d: g.tdmg || 0, k };
+  if (sc > 0 && (!g.bestPlay || sc > g.bestPlay.score)) g.bestPlay = { ...g.lastTurn };
+  g.tdmg = 0;
+}
 function nextTurn() {
+  statTurn();
   const living = g.teams.map((t, i) => aliveOf(i).length > 0);
   if (living.filter(Boolean).length <= 1) return endGame(living.indexOf(true));
   do g.ti = (g.ti + 1) % g.teams.length; while (!living[g.ti]);
@@ -1380,9 +1441,12 @@ function nextTurn() {
   g.wind = Math.round((g.rng() * 2 - 1) * g.cfg.wind * 10) / 10;
   let msg = null;
   if (g.cfg.tide && g.turn > g.cfg.tide) { g.water = Math.max(H * .45, g.water - 16); if (g.turn === g.cfg.tide + 1) msg = ['¡Sube la marea!', '#3d7ea6']; }
+  // muerte súbita: pasada la ronda 10 todos quedan con 1 de vida y el agua sube cada turno
+  if (g.mode !== 'demo' && g.mode !== 'camp' && !g.sd && g.turn > g.teams.length * 10) { g.sd = 1; for (const v of g.units) if (v.alive && v.hp > 1) v.hp = 1; msg = ['¡Muerte súbita!', '#e8552a']; g.shake += 8; sfx.thud(); }
+  else if (g.sd) g.water = Math.max(H * .35, g.water - 22);
   const cr = +g.cfg.crates || 0;
-  if (cr && g.turn > 1 && g.rng() < (cr === 2 ? .7 : .4)) { spawnCrate(); if (!msg) msg = ['Suministros en camino', '#d4a017']; }
-  g.phase = 'aim'; g.timer = (g.cfg.time || 30) + (M(g.cur).time || 0); g.ai = T.ai ? { t: 0, plan: null } : null;
+  if (cr && g.turn > 1 && g.crates.length < 2 && g.rng() < (cr === 2 ? .4 : .22)) { spawnCrate(); if (!msg) msg = ['Suministros en camino', '#d4a017']; }
+  g.phase = 'aim'; g.timer = (g.cfg.time || 30) + (M(g.cur).time || 0); g.ai = T.ai ? { t: 0, plan: null } : null; g.aliveAt = g.units.map(v => v.alive); g.windShift = 0;
   g.sg = 0; g.charge = null; g.flamer = null; cam.px = cam.py = 0;
   if (!avail(T, g.cur, T.sel)) T.sel = 'cohete';
   const pws = powersFor(g.cur, T);
@@ -1392,7 +1456,8 @@ function nextTurn() {
 }
 function spawnCrate() {
   const x = W * (.06 + g.rng() * .88);
-  g.crates.push({ x, y: -80, vy: 0, para: true, w: CRATE_POOL[Math.floor(g.rng() * CRATE_POOL.length)], n: 1 + (g.rng() < .35 ? 1 : 0) });
+  const r = g.rng(), kind = r < .3 ? 'vida' : r < .38 ? 'trampa' : r < .48 ? 'poder' : 'arma';
+  g.crates.push({ x, y: -80, vy: 0, para: true, kind, w: CRATE_PRIME[Math.floor(g.rng() * CRATE_PRIME.length)], n: 1 + (g.rng() < .3 ? 1 : 0) });
 }
 function endTurn() { if (g.phase === 'aim' || g.phase === 'retreat') { g.phase = 'settle'; g.settleT = 0; g.settleW = 0; g.charge = null; } }
 function endGame(winner) {
@@ -1556,6 +1621,7 @@ const canDepo = k => { const w = WEAPONS[k]; return !!w && ((w.type === 'proj' &
 function depoFire() { if (!humanAim() || !canDepo(g.teams[g.cur.team].sel)) return; g.charge = null; g.depo = true; try { fire(); } finally { g.depo = false; } }
 function fire() {
   if (g.phase !== 'aim') return;
+  try { recStart(snapEncode()); } catch (e) {}
   const u = g.cur, T = g.teams[u.team], k = T.sel, w = WEAPONS[k];
   const dep0 = g.depo; if (u.rope && canDepo(k)) { g.depo = true; T.lastDepo = k; } // colgado, Fuego lo deja caer
   try { fireCore(); } finally { g.depo = dep0; }
@@ -1887,7 +1953,7 @@ function hurt(u, dmg) {
   if (!u.alive) return;
   dmg = Math.round(dmg * (M(u).armor || 1));
   if (dmg <= 0) return;
-  u.hp = Math.max(0, u.hp - dmg); u.hitT = .35; grunt(u, dmg);
+  u.hp = Math.max(0, u.hp - dmg); u.hitT = .35; grunt(u, dmg); statHit(u, dmg);
   if (!u.air && u.st !== 'down' && u.st !== 'getup') { u.st = 'flinch'; u.stT = .45; }
   const last = g.texts.find(t => t.u === u && t.life > 1.2);
   if (last) { last.n += dmg; last.t = '-' + last.n; last.life = 1.6; }
@@ -2441,8 +2507,12 @@ function updCrates(dt) {
     } else { c.para = false; c.vy = 0; }
     if (c.y > g.water) { c.dead = true; splash(c.x); continue; }
     for (const u of g.units) if (u.alive && Math.abs(u.x - c.x) < 16 && Math.abs(u.y - 10 - (c.y - 8)) < 22) {
-      c.dead = true; const T = g.teams[u.team]; if (T.ammo[c.w] !== INF) T.ammo[c.w] = (T.ammo[c.w] || 0) + c.n;
-      g.texts.push({ x: c.x, y: c.y - 40, t: `+${c.n} ${WEAPONS[c.w].n}`, c: '#d4a017', life: 2.2, small: 1 });
+      c.dead = true; const T = g.teams[u.team];
+      if (c.kind === 'trampa') { g.texts.push({ x: c.x, y: c.y - 40, t: '¡Era una trampa!', c: '#e8552a', life: 2.2 }); explode(c.x, c.y - 8, 52, 30); break; }
+      if (c.kind === 'vida') { const h = Math.min(40, u.max + 25 - u.hp); if (h > 0) u.hp += h; g.texts.push({ x: c.x, y: c.y - 40, t: `+${Math.max(0, h)} vida`, c: '#9fbf5a', life: 2.2 }); for (let j = 0; j < 14; j++) P(u.x, u.y - CY, (Math.random() - .5) * 90, -40 - Math.random() * 90, .9, 2.5, '#9fbf5a', 'spark'); sfx.pickup(); break; }
+      if (c.kind === 'poder') { const sq = squadOf(T); if (sq) T.ammo[sq] = (T.ammo[sq] || 0) + 1; u.pcd = 0; g.texts.push({ x: c.x, y: c.y - 40, t: '¡Poder de equipo recargado!', c: '#f2c14e', life: 2.4 }); sfx.pickup(); updateWeaponBtn(); break; }
+      if (T.ammo[c.w] !== INF) T.ammo[c.w] = (T.ammo[c.w] || 0) + c.n; T.free = T.free || {}; T.free[c.w] = 1;
+      g.texts.push({ x: c.x, y: c.y - 40, t: `+${c.n} ${WEAPONS[c.w].n}`, c: '#f2c14e', life: 2.4 });
       sfx.pickup(); updateWeaponBtn(); break;
     }
   }
@@ -2806,12 +2876,13 @@ function update(dt) {
   g.time += dt;
   const u = g.cur, T = u && g.teams[u.team];
   if (g.phase === 'aim' || g.phase === 'retreat') {
-    if (g.phase === 'aim' && T.ai) aiStep(u, T, dt);
+    if (g.phase === 'aim' && T.ai) { if (!g.ai) g.ai = { t: 0, plan: null }; aiStep(u, T, dt); }
     else if (!T.ai) {
       if (g.phase === 'aim') {
         const rch = NET.role === 'host' && NET.remote && g.cur && NET.remote.team === g.cur.team && NET.remote.i && NET.remote.i.ch && performance.now() - NET.remote.at < 600;
         if (!g.charge && !rch) g.timer -= dt;
-        else if (g.timer <= 0 && performance.now() - g.charge.at > 2500) releaseCharge();
+        else if (g.charge && g.timer <= 0 && performance.now() - g.charge.at > 2500) releaseCharge();
+        if (g.cfg.weather === 'viento' && !g.windShift && g.timer < (g.cfg.time || 30) * .55) { g.windShift = 1; const nw = Math.round((g.rng() * 2 - 1) * Math.max(1, g.cfg.wind || 1.1) * 10) / 10; if (Math.abs(nw - g.wind) > .3) { g.wind = nw; banner('¡Cambió el viento!', '#9fb8bf'); } }
         const sec = Math.ceil(g.timer);
         if (sec <= 5 && sec !== g.lastTick && sec > 0) { g.lastTick = sec; sfx.tick(); }
       }
@@ -3538,13 +3609,33 @@ function render(dt) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   drawStreaks(dt);
   if (TH.rain) drawRain(dt);
+  drawWeather(sh);
   ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = .38; ctx.fillStyle = grade; ctx.fillRect(0, 0, cw, ch);
   ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = .07; ctx.save(); ctx.translate(Math.random() * 160 | 0, Math.random() * 160 | 0); ctx.fillStyle = grainPat; ctx.fillRect(-160, -160, cw + 320, ch + 320); ctx.restore();
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   ctx.fillStyle = vign; ctx.fillRect(0, 0, cw, ch);
   if (g.flash > 0) { ctx.globalAlpha = g.flash * .75; ctx.fillStyle = '#fff3e0'; ctx.fillRect(0, 0, cw, ch); ctx.globalAlpha = 1; }
   drawLabels(sh);
-  if (g.phase === 'over' && g.mode !== 'demo') { if (!g.endFx) startEndFx(); drawEndFx(dt); }
+  drawBubbles(sh);
+  if (g.phase === 'over' && g.mode !== 'demo' && !REC.play) { if (!g.endFx) startEndFx(); drawEndFx(dt); }
+}
+// niebla y noche: un velo sobre la pantalla con huecos alrededor de los guerreros, los disparos y las explosiones
+let veilCv = null;
+function drawWeather(sh) {
+  const wz = g.cfg && g.cfg.weather; if (wz !== 'niebla' && wz !== 'noche') return;
+  if (!veilCv) veilCv = document.createElement('canvas');
+  const s = .5, vw = Math.ceil(cw * s), vh = Math.ceil(ch * s); if (veilCv.width !== vw || veilCv.height !== vh) { veilCv.width = vw; veilCv.height = vh; }
+  const c = veilCv.getContext('2d'); c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, vw, vh);
+  c.fillStyle = wz === 'niebla' ? 'rgba(196,202,208,.9)' : 'rgba(4,7,18,.86)'; c.fillRect(0, 0, vw, vh);
+  c.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, r) => { const [sx, sy] = toScreen(x, y, sh), R = r * cam.s * s; if (sx < -R || sx > cw + R || sy < -R || sy > ch + R) return; const gr = c.createRadialGradient(sx * s, sy * s, R * .25, sx * s, sy * s, R); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.beginPath(); c.arc(sx * s, sy * s, R, 0, 7); c.fill(); };
+  const big = wz === 'niebla' ? 330 : 230, small = wz === 'niebla' ? 150 : 95;
+  for (const u of g.units) if (u.alive) hole(u.x, u.y - 30, u === g.cur ? big : small);
+  for (const p of g.proj) hole(p.x, p.y, 120);
+  for (const l of g.lights) hole(l.x, l.y, Math.max(80, l.r * 1.4));
+  for (const f of g.fires) hole(f.x, f.y, 70);
+  for (const v of g.veh) if (v.x != null && v.y != null) hole(v.x, v.y, 160);
+  ctx.globalAlpha = 1; ctx.drawImage(veilCv, 0, 0, cw, ch);
 }
 function startEndFx() {
   const w = g.winner; let k;
@@ -3726,8 +3817,10 @@ function drawCrate(c) {
     ctx.strokeStyle = 'rgba(220,210,190,.7)'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(-8, -16); ctx.lineTo(-18, -40); ctx.moveTo(8, -16); ctx.lineTo(18, -40); ctx.moveTo(0, -16); ctx.lineTo(0, -44); ctx.stroke();
     ctx.fillStyle = '#c9c2b0'; ctx.beginPath(); ctx.ellipse(0, -40, 22, 10, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#8a8270'; ctx.fillRect(-1.5, -50, 3, 10);
   }
+  if (c.kind === 'vida') { ctx.fillStyle = '#efe9dc'; ctx.fillRect(-9, -16, 18, 16); ctx.strokeStyle = '#8a8270'; ctx.lineWidth = 1.2; ctx.strokeRect(-9, -16, 18, 16); ctx.fillStyle = '#c8402f'; ctx.fillRect(-2, -14, 4, 12); ctx.fillRect(-6, -10, 12, 4); ctx.restore(); return; }
+  if (c.kind === 'poder') { ctx.globalCompositeOperation = 'lighter'; glow(0, -8, 20, 'rgba(255,210,90,1)', .35 + .15 * Math.sin(g.time * 5)); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#3a2a6b'; ctx.fillRect(-9, -16, 18, 16); ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 1.4; ctx.strokeRect(-9, -16, 18, 16); ctx.fillStyle = '#f2c14e'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 2.6 : 6; ctx.lineTo(Math.cos(a) * rr, -8 + Math.sin(a) * rr); } ctx.fill(); ctx.restore(); return; }
   ctx.fillStyle = '#5b5a3a'; ctx.fillRect(-9, -16, 18, 16); ctx.strokeStyle = '#2e2d1c'; ctx.lineWidth = 1.2; ctx.strokeRect(-9, -16, 18, 16); ctx.beginPath(); ctx.moveTo(-9, -16); ctx.lineTo(9, 0); ctx.moveTo(9, -16); ctx.lineTo(-9, 0); ctx.stroke();
-  ctx.fillStyle = '#e8e0c8'; ctx.fillRect(-3.5, -10, 7, 4); ctx.fillStyle = '#c8402f'; ctx.fillRect(-1, -11.5, 2, 7); ctx.fillRect(-3, -9, 6, 2);
+  ctx.fillStyle = '#f2c14e'; ctx.font = `800 12px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('?', 0, -3.5);
   ctx.restore();
 }
 function drawMine(m) {
@@ -3993,9 +4086,9 @@ function openPicker() {
   if (!pk.hidden) { pk.hidden = true; return; }
   const btn = k => `<button data-w="${k}" class="${T.sel === k ? 'sel' : ''}" ${avail(T, u, k) && !(g.sg > 0) ? '' : 'disabled'}>${icoImg(k)}<b>${WEAPONS[k].n}</b><span>${lockTxt(T, u, k) || (T.ammo[k] === INF ? '∞' : 'quedan ' + T.ammo[k])}</span></button>`;
   const powers = powersFor(u, T);
-  const cell = k => { const lt = lockTxt(T, u, k), am = T.ammo[k], badge = lt ? `<i class="lk">${lt.startsWith('recarga') ? '⟳' + u.pcd : DELAY[k] && (T.turns || 0) < DELAY[k] ? 'R' + DELAY[k] : '⊘'}</i>` : am === INF ? '' : `<i>${am}</i>`;
+  const cell = k => { const lt = lockTxt(T, u, k), am = T.ammo[k], badge = lt ? `<i class="lk">${lt.startsWith('recarga') ? '⟳' + u.pcd : DELAY[k] && (T.turns || 0) < DELAY[k] && !(T.free && T.free[k]) ? 'R' + DELAY[k] : '⊘'}</i>` : am === INF ? '' : `<i>${am}</i>`;
     return `<button data-w="${k}" class="${T.sel === k ? 'sel' : ''}" ${avail(T, u, k) && !(g.sg > 0) ? '' : 'disabled'}>${icoImg(k)}<b>${esc(WEAPONS[k].n)}</b>${badge}</button>`; };
-  const spCell = (k, sq) => { const lt = lockTxt(T, u, k), am = T.ammo[k], badge = lt ? `<i class="lk">${lt.startsWith('recarga') ? '⟳' + u.pcd : DELAY[k] && (T.turns || 0) < DELAY[k] ? 'R' + DELAY[k] : '⊘'}</i>` : am === INF ? '' : `<i>${am}</i>`;
+  const spCell = (k, sq) => { const lt = lockTxt(T, u, k), am = T.ammo[k], badge = lt ? `<i class="lk">${lt.startsWith('recarga') ? '⟳' + u.pcd : DELAY[k] && (T.turns || 0) < DELAY[k] && !(T.free && T.free[k]) ? 'R' + DELAY[k] : '⊘'}</i>` : am === INF ? '' : `<i>${am}</i>`;
     return `<button data-w="${k}" class="spc ${sq ? 'sqd' : ''} ${T.sel === k ? 'sel' : ''}" ${avail(T, u, k) && !(g.sg > 0) ? '' : 'disabled'}>${icoImg(k)}<b>${esc(WEAPONS[k].n)}</b>${badge}</button>`; };
   const sqK = powers.filter(k => WEAPONS[k].squad), indK = powers.filter(k => !WEAPONS[k].squad);
   const special = powers.length ? `<div class="wgrp sp" style="--tc:${T.color}"><div class="sptitle">★ Especiales</div>` +
@@ -4061,8 +4154,9 @@ const humanMove = () => g && g.mode !== 'demo' && (g.phase === 'aim' || g.phase 
 /* ---------------- Pantallas ---------------- */
 const OVS = ['menu', 'levels', 'help', 'pause', 'end', 'teamsEd', 'custom', 'online', 'guide'];
 function show(id) { for (const o of OVS) $(o).hidden = o !== id; }
-function setPlaying(on) { $('hud').hidden = !on; $('ctl').hidden = !on; if (!on) $('waitp').hidden = true; if (!on) { $('hint').hidden = true; $('picker').hidden = true; } }
+function setPlaying(on) { $('qcbtn').hidden = !on || !g || g.mode !== 'net' || !(NET.mine || []).length; if (!on) $('qcbar').hidden = true; $('hud').hidden = !on; $('ctl').hidden = !on; if (!on) $('waitp').hidden = true; if (!on) { $('hint').hidden = true; $('picker').hidden = true; } }
 function startDemo() {
+  recReset();
   const t = TERRAINS[Math.floor(Math.random() * TERRAINS.length)], i = 1 + Math.floor(Math.random() * 7), j = 1 + (i + Math.floor(Math.random() * 6)) % 7;
   const a = save.teams[i], b = save.teams[j];
   newGame({ mode: 'demo', super: true, seed: Math.random() * 1e9 | 0, terrain: t, wind: .8, tide: 0, mines: 3, crates: 2, ammo: 'mucha', time: 30, sides: true,
@@ -4080,6 +4174,7 @@ function campaignCfg(i) {
     teams: [{ ...me, members: pad(me.members, L.p || me.members.length), ai: false, hp: 100 }, { ...foe, ai: true, err: L.err, perr: L.perr, hp: L.hp }] };
 }
 function launch(cfg) {
+  recReset();
   lastCfg = cfg; mapView = false; paused = false; $('mapbtn').classList.remove('on');
   newGame({ ...cfg, seed: cfg.mode === 'camp' || cfg.fixedSeed ? cfg.seed : Math.random() * 1e9 | 0 });
   preloadTeamSounds(); cam.px = cam.py = 0; g.camSnap = true; if (g.cur) g.focus = { x: g.cur.x + g.cur.face * 80, y: g.cur.y - 80 };
@@ -4103,7 +4198,7 @@ function startCustom() {
   }
   if (teams.length < 2) { $('cmsg').textContent = 'Elige al menos dos equipos.'; return; }
   $('cmsg').textContent = '';
-  launch({ mode: 'custom', super: c.super !== 'no', theme: c.theme && c.theme !== 'rand' ? c.theme : undefined, terrain: c.map === 'rand' ? TERRAINS[Math.floor(Math.random() * TERRAINS.length)] : c.map, wind: +c.wind, tide: +c.tide, mines: +c.mines, crates: +c.crates, ammo: c.ammo, time: +c.time, sides: teams.length === 2, teams });
+  launch({ mode: 'custom', super: c.super !== 'no', theme: c.theme && c.theme !== 'rand' ? c.theme : undefined, terrain: c.map === 'rand' ? TERRAINS[Math.floor(Math.random() * TERRAINS.length)] : c.map, wind: +c.wind, tide: +c.tide, mines: +c.mines, crates: +c.crates, ammo: c.ammo, time: +c.time, weather: c.weather || 'auto', sides: teams.length === 2, teams });
 }
 // Partida rápida: equipo, rivales, mapa y condiciones al azar. Vos contra 1 o 2 equipos de la IA.
 function startQuick() {
@@ -4149,7 +4244,23 @@ const superTxt = () => { $('lv-super').textContent = 'Modo superhéroe: ' + (sav
 $('lv-super').addEventListener('click', () => { save.campSuper = !save.campSuper; persist(); superTxt(); });
 $('campteams').addEventListener('click', e => { const b = e.target.closest('.tcard'); if (!b) return; save.campTeam = +b.dataset.t; persist(); for (const c of $('campteams').children) c.classList.toggle('on', c === b); });
 function showEnd() {
-  setPlaying(false);
+  if (REC.best && !REC.shown && g && g.mode !== 'demo') { try { startReplay(); return; } catch (e) { console.error(e); REC.play = null; if (REC.saved) g = REC.saved; $('replay').hidden = true; } }
+  showEndNow();
+}
+function awardsHtml() {
+  if (!g || !g.st) return '';
+  const L = Object.entries(g.st).map(([i, s]) => ({ u: g.units[i], ...s })).filter(x => x.u);
+  const top = (f, min = 1) => { const x = L.slice().sort((a, b) => f(b) - f(a))[0]; return x && f(x) >= min ? x : null; };
+  const nm = u => `<span style="color:${g.teams[u.team].color}">${esc(u.name)}</span>`;
+  const out = [], a = top(x => x.d), k = top(x => x.k), sf = top(x => x.s + x.sk * 30), bp = g.bestPlay;
+  if (bp && bp.score > 0) out.push(['🎯', 'Mejor jugada', `<span style="color:${g.teams[bp.team].color}">${esc(bp.name)}</span> · ${bp.d} de daño${bp.k ? ' y ' + bp.k + ' eliminado' + (bp.k > 1 ? 's' : '') : ''}`]);
+  if (a) out.push(['💥', 'Más daño', `${nm(a.u)} · ${a.d}`]);
+  if (k) out.push(['☠️', 'Más eliminaciones', `${nm(k.u)} · ${k.k}`]);
+  if (sf) out.push(['🤦', 'Autogol del día', `${nm(sf.u)} · ${sf.s} de daño propio${sf.sk ? ' y ' + sf.sk + ' compañero' + (sf.sk > 1 ? 's' : '') + ' menos' : ''}`]);
+  return out.map(([i, t, v]) => `<div><i>${i}</i><p><b>${t}</b>${v}</p></div>`).join('');
+}
+function showEndNow() {
+  setPlaying(false); try { $('end-aw').innerHTML = awardsHtml(); } catch (e) { $('end-aw').innerHTML = ''; }
   const last = curLevel === LEVELS.length - 1;
   $('end-t').style.color = '';
   if (g.mode === 'camp') {
@@ -4432,11 +4543,11 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; hold.l =
    Los invitados dibujan ese estado, reproducen sonidos, partículas y cambios de terreno
    que manda el anfitrión, y en su turno envían sus controles. Conexión directa entre
    navegadores con PeerJS (WebRTC). Con ?net=local se usa BroadcastChannel para pruebas. */
-const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null, conns: [], host: null, players: [], mine: [], ev: [], remote: null, lastSend: 0, rules: { theme: 'rand', map: 'rand', time: '30', size: '4', hp: '100' }, myTeam: 0, shownEnd: false, lastRecv: 0 };
+const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null, conns: [], host: null, players: [], mine: [], ev: [], remote: null, lastSend: 0, rules: { theme: 'rand', weather: 'auto', map: 'rand', time: '30', size: '4', hp: '100' }, myTeam: 0, shownEnd: false, lastRecv: 0 };
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '56';
+const BUILD = '57';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
@@ -4491,7 +4602,7 @@ function snapApply(txt) {
     if (v && typeof v === 'object') { if ('$u' in v && Object.keys(v).length === 1) return units[v.$u]; for (const k in v) v[k] = revive(v[k]); return v; }
     return v === '∞' ? INF : v;
   };
-  const S = JSON.parse(txt), myTurn = S.cur && netMine(units[S.cur.$u] ? units[S.cur.$u].team : -1) && S.phase === 'aim';
+  const S = JSON.parse(txt), myTurn = !REC.play && S.cur && netMine(units[S.cur.$u] ? units[S.cur.$u].team : -1) && S.phase === 'aim';
   // unidades: se copian sobre los objetos existentes para conservar la identidad
   (S.units || []).forEach((su, i) => { const u = units[i]; if (!u) return; const keep = myTurn && i === S.cur.$u ? { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt } : null; for (const k in su) u[k] = revive(su[k]); if (keep) Object.assign(u, keep); });
   delete S.units;
@@ -4506,7 +4617,7 @@ function snapApply(txt) {
 }
 // --- eventos (sonido, partículas, terreno, carteles) que el anfitrión reenvía
 const R2 = v => typeof v === 'number' ? Math.round(v * 100) / 100 : v;
-function netEv(e) { if (NET.role === 'host' && g && g.mode === 'net' && !NET.replaying) { NET.ev.push(e); if ((e[0] === 'c' || e[0] === 'b') && NET.terrLog) NET.terrLog.push(e); } }
+function netEv(e) { if (!NET.replaying) recEv(e); if (NET.role === 'host' && g && g.mode === 'net' && !NET.replaying) { NET.ev.push(e); if ((e[0] === 'c' || e[0] === 'b') && NET.terrLog) NET.terrLog.push(e); } }
 const _P = P, _tone = tone, _noiseHit = noiseHit, _voice = voice, _dist = dist, _inst = inst, _carve = carve, _build = build, _banner = banner, _playSquadAudio = playSquadAudio, _stopCustom = stopCustom, _fire = fire, _jumpKind = jumpKind;
 P = (...a) => { if (a[7] !== 'mote') netEv(['P', a.map(R2)]); return _P(...a); };
 tone = (...a) => { netEv(['t', a.map(R2)]); return _tone(...a); };
@@ -4516,7 +4627,7 @@ dist = (...a) => { netEv(['d', a]); return _dist(...a); };
 inst = (...a) => { netEv(['i', a]); return _inst(...a); };
 carve = (...a) => { netEv(['c', a.map(R2)]); return _carve(...a); };
 build = (...a) => { netEv(['b', a.map(R2)]); return _build(...a); };
-banner = (...a) => { netEv(['B', a]); return _banner(...a); };
+banner = (...a) => { if (REC.quiet) return; netEv(['B', a]); return _banner(...a); };
 playSquadAudio = k => { netEv(['A', k]); return _playSquadAudio(k); };
 stopCustom = () => { netEv(['S']); return _stopCustom(); };
 const netErrSeen = new Set();
@@ -4587,6 +4698,7 @@ function netOnHostMsg(c, m) {
   if (m.t === 'hello') { const pn0 = String(m.pname || m.team.name).slice(0, 16), dup = NET.conns.find(o => o !== c && o.pname === pn0); let first = !c.team; if (dup) { NET.conns = NET.conns.filter(x => x !== dup); try { dup.close(); } catch (e) {} first = false; } c.team = m.team; c.pname = String(m.pname || m.team.name).slice(0, 16); c.ready = false; if (first) { netSendC(c, { t: 'chatlog', l: NET.chat.slice(-40) }); netChatAdd({ sys: 1, m: c.pname + ' (' + m.team.name + ') entró a la sala' }, true); } netLobbyUpdate(); return; }
   if (m.t === 'ready') { c.ready = !!m.v; netLobbyUpdate(); return; }
   if (m.t === 'pause') { if (g && g.mode === 'net') netApplyPause(!!m.v, c.pname || 'Un jugador', true); return; }
+  if (m.t === 'qc' && g && g.mode === 'net') { const tm = (c.teams || [])[0]; if (tm != null && QC[m.i]) { qcShow(tm, m.i); netBroadcast({ t: 'qc', i: m.i, team: tm }); } return; }
   if (m.t === 'chat') { if (c.team && typeof m.m === 'string' && m.m.trim()) netChatAdd({ n: c.pname, c: c.team.color, m: m.m.slice(0, 200) }, true); return; }
   if (!g || g.mode !== 'net' || !g.cur) return;
   const ti = g.cur.team; if (!(c.teams || []).includes(ti)) return;
@@ -4601,12 +4713,21 @@ function netOnGuestMsg(m) {
   if (m.t === 'lobby' || m.t === 'start') netVerCheck(m.v || '0');
   if (m.t === 'bye') { netSessClear(); NET.code = ''; return netLost('El anfitrión cerró la sala.'); }
   if (m.t === 'lobby') { NET.players = m.players; netLobbyRender(); return; }
+  if (m.t === 'ka') { NET.lastRecv = performance.now(); return; }
+  if (m.t === 'qc') { qcShow(m.team, m.i); return; }
   if (m.t === 'chat') { netChatAdd(m.e); return; }
   if (m.t === 'room') { netToRoom(false); return; }
   if (m.t === 'pause') { if (g && g.mode === 'net') netApplyPause(!!m.v, m.by, false); return; }
   if (m.t === 'chatlog') { NET.chat = m.l || []; netChatRender(); return; }
-  if (m.t === 'start') { netWake(true); netSessSave(); NET.mine = m.mine; NET.shownEnd = false; NET.lastRecv = performance.now(); launch(m.cfg); if (m.terr && m.terr.length) netReplay(m.terr); return; }
-  if (m.t === 's' && g && g.mode === 'net') { NET.lastRecv = performance.now(); netReplay(m.e || []); snapApply(m.s); }
+  if (m.t === 'start') { netWake(true); netSessSave(); NET.mine = m.mine; NET.shownEnd = false; NET.lastRecv = performance.now(); launch(m.cfg); if (m.terr && m.terr.length) { netReplay(m.terr); for (const e of m.terr) REC.tlog.push(e); } return; }
+  if (m.t === 's' && g && g.mode === 'net') {
+    if (REC.play) return;
+    NET.lastRecv = performance.now();
+    if (!REC.cur && g.phase === 'aim' && /"phase":"(?!aim|over)/.test(m.s)) recStart(REC.lastS);
+    for (const e of m.e || []) recEv(e);
+    netReplay(m.e || []); snapApply(m.s); REC.lastS = m.s;
+    if (REC.cur) { REC.cur.ev = []; recFrame(m.s); REC.cur.frames[REC.cur.frames.length - 1].e = m.e || []; }
+  }
 }
 let guestInT = 0;
 function guestTick(dt) {
@@ -4647,7 +4768,7 @@ function netLobbyRender() {
   $('on-hint').textContent = few ? (host ? 'Esperando jugadores. Pasales el código a tus amigos o agregá un equipo de la IA para empezar.' : 'Conectando con la sala…') : notReady.length ? 'Falta que estén listos: ' + notReady.map(p => p.name).join(', ') + '.' : host ? '¡Todos listos! Podés empezar la partida.' : 'Todos listos. Esperando a que el anfitrión empiece.';
   if (host) { $('on-go').disabled = few || notReady.length > 0; $('on-botteam').innerHTML = save.teams.map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join(''); }
 }
-const ON_RULES = [['theme', 'Escenario', RULES.find(r => r.k === 'theme').o], ['map', 'Forma del mapa', RULES.find(r => r.k === 'map').o], ['time', 'Tiempo por turno', RULES.find(r => r.k === 'time').o], ['size', 'Integrantes por equipo', [['2', '2'], ['3', '3'], ['4', '4'], ['6', '6']]], ['hp', 'Vida inicial', RULES.find(r => r.k === 'hp').o]];
+const ON_RULES = [['theme', 'Escenario', RULES.find(r => r.k === 'theme').o], ['weather', 'Clima', RULES.find(r => r.k === 'weather').o], ['map', 'Forma del mapa', RULES.find(r => r.k === 'map').o], ['time', 'Tiempo por turno', RULES.find(r => r.k === 'time').o], ['size', 'Integrantes por equipo', [['2', '2'], ['3', '3'], ['4', '4'], ['6', '6']]], ['hp', 'Vida inicial', RULES.find(r => r.k === 'hp').o]];
 function renderOnline() {
   $('on-pname').value = save.player || ''; $('on-teams').innerHTML = save.teams.map((t, i) => teamCard(i, i === NET.myTeam)).join(''); drawPreviewsIn($('on-teams'));
   $('on-rules').innerHTML = ON_RULES.map(([k, n, o]) => `<label class="fld">${n}<select data-r="${k}">${o.map(([v, l]) => `<option value="${v}" ${NET.rules[k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`).join('');
@@ -4770,7 +4891,7 @@ function netStartGame() {
   for (const c of NET.conns) if (c.open && c.team) mk(c.team, c);
   for (const b of NET.bots) { const T = save.teams[b.t]; mk({ ...JSON.parse(JSON.stringify(T)), squad: squadOf(T) }, null); const [err, perr] = AIDIFF[b.ai] || AIDIFF.normal; Object.assign(teams[teams.length - 1], { ai: true, err, perr }); who[who.length - 1] = 'bot'; }
   if (teams.length < 2) return netMsg('Hace falta al menos otro jugador o un equipo de la IA.');
-  const cfg = { mode: 'net', super: true, theme: R.theme && R.theme !== 'rand' ? R.theme : THEME_KEYS[Math.random() * THEME_KEYS.length | 0], terrain: R.map === 'rand' ? TERRAINS[Math.random() * TERRAINS.length | 0] : R.map, wind: 1.1, tide: 0, mines: 4, crates: 1, ammo: 'normal', time: +R.time, sides: teams.length === 2, teams, seed: Math.random() * 1e9 | 0, fixedSeed: 1 };
+  const cfg = { mode: 'net', super: true, theme: R.theme && R.theme !== 'rand' ? R.theme : THEME_KEYS[Math.random() * THEME_KEYS.length | 0], terrain: R.map === 'rand' ? TERRAINS[Math.random() * TERRAINS.length | 0] : R.map, wind: 1.1, tide: 0, mines: 4, crates: 1, ammo: 'normal', time: +R.time, weather: R.weather || 'auto', sides: teams.length === 2, teams, seed: Math.random() * 1e9 | 0, fixedSeed: 1 };
   NET.mine = [0]; for (const c of NET.conns) { c.teams = []; c.seen = performance.now(); }
   who.forEach((c, i) => { if (c && c !== 'bot') c.teams.push(i); });
   for (const c of NET.conns) if (c.open && c.team) netSendC(c, { t: 'start', cfg, mine: c.teams, v: BUILD });
@@ -4793,6 +4914,11 @@ document.addEventListener('visibilitychange', () => {
 $('m-resume').addEventListener('click', netResume);
 // si el anfitrión recargó la página hace poco, vuelve solo a su sala (los invitados lo esperan unos 2 minutos)
 setTimeout(() => { const h = !NET.role && netHostGet(); if (h && Date.now() - h.t < 100000) netHostResume(h); }, 300);
+$('replay-x').addEventListener('click', () => endReplay());
+$('qcbar').innerHTML = QC.map((q, i) => `<button data-q="${i}">${q}</button>`).join('');
+$('qcbtn').addEventListener('click', () => { $('qcbar').hidden = !$('qcbar').hidden; });
+$('qcbar').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) qcSend(+b.dataset.q); });
+addEventListener('keydown', e => { if (REC.play && (e.code === 'Escape' || e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); endReplay(); } }, true);
 $('netre-x').addEventListener('click', () => { netSessClear(); netLost(''); toMenu(); });
 updResumeBtn();
 // pantalla completa (Android, PC y iPad; el iPhone no lo permite en el navegador)
@@ -4813,6 +4939,21 @@ setTimeout(checkUpdate, 3000); setInterval(() => { if (!g || g.mode === 'demo' |
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (!g || g.mode === 'demo')) checkUpdate(); });
 $('on-create').addEventListener('pointerdown', checkUpdate); $('on-join').addEventListener('pointerdown', checkUpdate);
 document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
+// frases rápidas en la partida en línea: aparecen como globito arriba de tu guerrero
+let qcBubbles = [];
+function qcShow(team, i) { if (!g || !QC[i] || !g.teams[team]) return; qcBubbles = qcBubbles.filter(b => b.team !== team); qcBubbles.push({ team, t: QC[i], at: performance.now() }); tone(980, 1180, .06, 'sine', .03); }
+function qcSend(i) { if (!g || g.mode !== 'net') return; $('qcbar').hidden = true; if (NET.role === 'host') { const tm = (NET.mine || [0])[0]; qcShow(tm, i); netBroadcast({ t: 'qc', i, team: tm }); } else netSend({ t: 'qc', i }); }
+function drawBubbles(sh) {
+  const now = performance.now(); qcBubbles = qcBubbles.filter(b => now - b.at < 2600); if (!qcBubbles.length || !g) return;
+  ctx.textAlign = 'center'; ctx.font = `700 15px ${FONT}`;
+  for (const b of qcBubbles) {
+    const us = g.units.filter(u => u.alive && u.team === b.team), u = us.includes(g.cur) ? g.cur : us[0]; if (!u) continue;
+    const [sx, sy] = toScreen(u.x, u.y, sh), y = sy - 65 * cam.s - 62, w = ctx.measureText(b.t).width + 20, a = Math.min(1, (2600 - (now - b.at)) / 300);
+    ctx.globalAlpha = a; ctx.fillStyle = 'rgba(250,246,238,.96)'; ctx.strokeStyle = g.teams[b.team].color; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(sx - w / 2, y - 16, w, 28, 12); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(sx - 6, y + 12); ctx.lineTo(sx, y + 20); ctx.lineTo(sx + 6, y + 12); ctx.fill();
+    ctx.fillStyle = '#1b1612'; ctx.fillText(b.t, sx, y + 4); ctx.globalAlpha = 1;
+  }
+}
 function netChatAdd(e, bcast) { NET.chat.push(e); if (NET.chat.length > 100) NET.chat.shift(); if (bcast && NET.role === 'host') netBroadcast({ t: 'chat', e }); netChatRender(); if (!e.sys && $('online').hidden === false) tone(880, 1180, .06, 'sine', .03); }
 function netChatRender() { const log = $('on-chatlog'); log.innerHTML = NET.chat.map(e => e.sys ? `<p class="sys">${esc(e.m)}</p>` : `<p style="--c:${e.c}"><b>${esc(e.n)}:</b> ${esc(e.m)}</p>`).join('') || '<p class="sys">Todavía no hay mensajes. ¡Saludá!</p>'; log.scrollTop = log.scrollHeight; }
 $('on-chatform').addEventListener('submit', e => { e.preventDefault(); const inp = $('on-chatin'), m = inp.value.trim(); if (!m || !NET.role) return; inp.value = '';
@@ -4826,10 +4967,12 @@ $('on-back').addEventListener('click', () => { if (NET.role === 'host') netBroad
 let last = performance.now(), acc = 0;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (g && REC.play) { if (NET.role === 'host' && performance.now() - (REC.ka || 0) > 1000) { REC.ka = performance.now(); netBroadcast({ t: 'ka' }); } try { replayTick(dt); } catch (e) { console.error(e); endReplay(); } render(dt); requestAnimationFrame(frame); return; }
   if (g) {
     if (NET.role === 'guest' && g.mode === 'net') guestTick(dt);
     else if (!paused) { acc += dt; while (acc >= 1 / 60) { netHostPre(); update(1 / 60); netHostPost(); acc -= 1 / 60; } netHostSend(); }
     else if (NET.role === 'host' && g.mode === 'net') netHostSend();
+    if (!paused) try { recTick(dt); } catch (e) {}
     render(paused ? 0 : dt); updateHud();
   }
   requestAnimationFrame(frame);
@@ -4852,7 +4995,7 @@ function start(data) {
   resize(); startDemo(); show('menu'); try { lblSync(); } catch (e) {}
   requestAnimationFrame(t => { last = t; frame(t); });
 }
-window.__crater = { dbg: () => ({ ha: humanAim(), cd: canDepo(g.teams[g.cur.team].sel), t: WEAPONS[g.teams[g.cur.team].sel].type }), depoFire: () => depoFire(), get g() { return g; }, get NET() { return NET; }, netReconnect: () => netReconnect(), setAC(a) { AC = a; BUS = null; noiseBuf = null; }, customPlaying: () => !!customSrc, sfx, grunt, unlockAudio, bus: () => bus(), get AC() { return AC; }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, startCamp, launch, fire, cam, save, campaignCfg, drawChar, step: n => { for (let i = 0; i < n && g; i++) update(1 / 60); } };
+window.__crater = { rec: REC, recTick: dt => recTick(dt), dbg: () => ({ ha: humanAim(), cd: canDepo(g.teams[g.cur.team].sel), t: WEAPONS[g.teams[g.cur.team].sel].type }), depoFire: () => depoFire(), get g() { return g; }, get NET() { return NET; }, netReconnect: () => netReconnect(), setAC(a) { AC = a; BUS = null; noiseBuf = null; }, customPlaying: () => !!customSrc, sfx, grunt, unlockAudio, bus: () => bus(), get AC() { return AC; }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, startCamp, launch, fire, cam, save, campaignCfg, drawChar, step: n => { for (let i = 0; i < n && g; i++) update(1 / 60); } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
