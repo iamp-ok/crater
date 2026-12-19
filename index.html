@@ -3621,6 +3621,7 @@ function drawWater() {
   ctx.stroke();
 }
 function drawAim(u) {
+  if (u.rope) return; // colgado se deja caer: sin mira
   const T = g.teams[u.team], k = T.sel, w = WEAPONS[k], a = aimAngle(u), cx = u.x, cy = u.y - SH;
   if (w.tgt) {
     if (!u.tgt) return;
@@ -3917,7 +3918,7 @@ function drawLabels(sh) {
     if (u === g.cur && (g.phase === 'aim' || g.phase === 'retreat')) {
       const b = Math.sin(g.time * 6) * 3; ctx.fillStyle = '#f0e6d8'; ctx.beginPath(); ctx.moveTo(sx - 6, top - 40 + b); ctx.lineTo(sx + 6, top - 40 + b); ctx.lineTo(sx, top - 32 + b); ctx.fill();
       const w = WEAPONS[T.sel];
-      if (g.phase === 'aim' && w.pow && !T.ai) {
+      if (g.phase === 'aim' && w.pow && !T.ai && !u.rope) {
         const [ux, uy] = toScreen(u.x, u.y - SH, sh), a = aimAngle(u), r = 34 * cam.s + 22;
         ctx.font = `800 18px ${FONT}`; ctx.lineWidth = 4; const txt = Math.round(u.pow * 100) + '%';
         const tx = clamp(ux - Math.cos(a) * r, 30, cw - 30), ty = clamp(uy - Math.sin(a) * r + 5, 70, ch - 100);
@@ -4435,7 +4436,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '55';
+const BUILD = '56';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
