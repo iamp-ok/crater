@@ -242,6 +242,7 @@ select option{background:#1a1d24;color:#fff}
     <button id="br" class="pad" aria-label="Caminar a la derecha">▶</button>
     <button id="bj" class="pad small">Salto</button>
     <button id="bdn" class="pad small" hidden>Bajar</button>
+    <button id="brel" class="pad small" hidden>Soltar</button>
   </div>
   <div class="grp">
     <button id="bs" class="pad pwr sqd" hidden aria-label="Poder de equipo"><img id="sico" alt=""><small>EQUIPO</small></button>
@@ -512,11 +513,12 @@ const WEAPONS = {
   martillo:    { c: 'Cuerpo a cuerpo', n: 'Mazo', type: 'melee', d: 34, reach: 30, knock: 500, ammo: INF, info: 'Golpe pesado que lanza lejos.' },
   hacha:       { c: 'Cuerpo a cuerpo', n: 'Hacha', type: 'melee', d: 50, reach: 30, knock: 300, carve: 16, ammo: 2, info: 'Tajo brutal que también rompe el terreno.' },
   motosierra:  { c: 'Cuerpo a cuerpo', n: 'Motosierra', type: 'melee', d: 15, multi: 5, reach: 30, knock: 420, carve: 10, ammo: 1, info: 'Cinco cortes seguidos y un empujón final.' },
-  teleport:    { c: 'Movimiento', n: 'Teletransporte', type: 'tele', tgt: 1, ammo: 3, info: 'Toca el destino. Termina tu turno.' },
-  jetpack:     { c: 'Movimiento', n: 'Mochila cohete', type: 'jet', ammo: 2, info: 'Vuela 5 s con ◀ ▶ y Salto. Luego puedes disparar.' },
-  cuerda:      { c: 'Movimiento', n: 'Cuerda ninja', type: 'rope', nocd: 1, ammo: 5, info: 'Apuntá a una pared o un techo y disparala. Balanceate con ◀ ▶, Salto sube y Bajar baja. Con la cuerda elegida, Fuego te suelta (y podés volver a tirarla en el aire). Si elegís otra arma, Fuego la dispara sin soltarte y tenés 3 s para escapar colgado. No termina tu turno.' },
+  cuerda:      { c: 'Movimiento', n: 'Cuerda ninja', type: 'rope', nocd: 1, ammo: 5, info: 'Apuntá a una pared o un techo y disparala. Balanceate con ◀ ▶, Salto sube y Bajar baja. Con la cuerda elegida, Soltar (o Salto en la PC) te suelta, y con Fuego tirás otra cuerda en el aire. Colgado podés dejar explosivos y tenés 3 s para escapar. No termina tu turno.' },
   bungee:      { c: 'Movimiento', n: 'Bungee', type: 'bungee', ammo: 3, info: 'Solo desde un borde, mirando al vacío: saltás atado a una cuerda elástica. ◀ ▶ para balancearte, Salto y Bajar cambian el largo. Fuego te suelta, o dispara otra arma si la elegiste mientras colgás.' },
+  jetpack:     { c: 'Movimiento', n: 'Mochila cohete', type: 'jet', ammo: 2, info: 'Vuela 5 s con ◀ ▶ y Salto. Luego puedes disparar.' },
   salto:       { c: 'Movimiento', n: 'Supersalto', type: 'leap', pow: 1, ammo: 3, info: 'Te lanza con el ángulo y la potencia elegidos, sin daño al caer.' },
+  teleport:    { c: 'Movimiento', n: 'Teletransporte', type: 'tele', tgt: 1, ammo: 3, info: 'Toca el destino. Termina tu turno.' },
+  rotar:       { c: 'Movimiento', n: 'Rotar guerrero', type: 'swap', nocd: 1, ammo: 2, info: 'Cambiás al siguiente guerrero de tu equipo y seguís con el mismo turno.' },
   viga:        { c: 'Construcción', n: 'Viga', type: 'girder', tgt: 1, ammo: 4, info: 'Toca dónde ponerla. Salto la gira.' },
   muro:        { c: 'Construcción', n: 'Muro de roca', type: 'wall', tgt: 1, ammo: 3, info: 'Crea un bloque de roca donde toques.' },
   taladro:     { c: 'Construcción', n: 'Taladro', type: 'drill', ammo: 3, info: 'Abre un túnel hacia donde apuntas.' },
@@ -1653,6 +1655,16 @@ function fireCore() {
     case 'wave': consume(); g.phase = 'fly'; wave(u, w, dm); break;
     case 'dash': consume(); g.phase = 'fly'; dash(u, w, dm); break;
     case 'squad': consume(); g.phase = 'fly'; squadPower(u, k, w, dm); break;
+    case 'swap': {
+      const us = g.units.filter(v => v.team === u.team), alive = us.filter(v => v.alive && v !== u && v.bye == null);
+      if (!alive.length) { banner('No hay otro guerrero', '#e8552a'); return; }
+      consume(); u.rope = null; u.jet = 0;
+      let i = us.indexOf(u), nx = u; for (let k = 1; k <= us.length; k++) { const v = us[(i + k) % us.length]; if (v.alive && v !== u && v.bye == null) { nx = v; break; } }
+      T.cur = us.indexOf(nx); g.cur = nx; nx.idleA = null; nx.tgt = null; if (nx.st === 'down') { nx.st = 'getup'; nx.stT = .4; }
+      g.focus = { x: nx.x + nx.face * 80, y: nx.y - 80 }; cam.px = cam.py = 0;
+      for (let j = 0; j < 18; j++) P(nx.x, nx.y - CY, (Math.random() - .5) * 160, (Math.random() - .5) * 160, .5, 2, T.color, 'spark');
+      sfx.tele(); banner('Ahora juega ' + nx.name, T.color); afterUse(T, k); break;
+    }
     case 'rope': {
       let hx = null, hy = null; const sx = u.x, sy = u.y - SH;
       for (let d = 14; d < 520; d += 3) { const x = sx + Math.cos(a) * d, y = sy + Math.sin(a) * d; if (x < 0 || x > W || y > g.water) break; if (sol(x, y)) { hx = x; hy = y; break; } }
@@ -2528,6 +2540,10 @@ function ropeStep(u, dt) {
   if (u.y > g.water - 3 || u.x < 2 || u.x > W - 2) { u.rope = null; return false; }
   return true;
 }
+function ropeLetGo() {
+  const u = g && g.cur; if (!u || !u.rope || !humanMove()) return;
+  if (NET.role === 'guest' && g.mode === 'net') netSend({ t: 'act' }); else ropeRelease(u);
+}
 function ropeRelease(u) { if (!u.rope) return; u.rope = null; u.air = true; u.noFall = true; u.vy -= 30; sfx.jump(); }
 function updUnit(u, dt) {
   if (!u.alive) return;
@@ -3255,7 +3271,7 @@ function drawHeld(c, wk, col) {
     }
     case 'scan': c.fillStyle = '#2a2a2e'; c.fillRect(4, -1.6, 17, 3.2); c.fillStyle = '#5a3a22'; c.fillRect(3, -1, 5, 4); break;
     case 'boom': if (wk === 'platillo') { c.fillStyle = '#d4a017'; E(c, 10, 0, 1.6, 5); break; } c.fillStyle = wk === 'escudo' ? col : '#2b2d33'; E(c, 10, 0, wk === 'escudo' ? 4.5 : 4, wk === 'escudo' ? 4.5 : 1.6); break;
-    case 'tele': case 'plane': case 'heli': case 'sky': case 'air': case 'girder': case 'wall': case 'grapple': case 'rope': case 'bungee':
+    case 'tele': case 'plane': case 'heli': case 'sky': case 'air': case 'girder': case 'wall': case 'grapple': case 'rope': case 'bungee': case 'swap':
       c.fillStyle = '#2a2a2e'; c.fillRect(7, -2.5, 4, 5); c.strokeStyle = '#888'; c.lineWidth = .6; c.beginPath(); c.moveTo(10, -2.5); c.lineTo(11, -7); c.stroke(); break;
     case 'dash': case 'jet': case 'drill': case 'drop': case 'mine': case 'heal': break;
     case 'volley': { const gr = c.createRadialGradient(10, 0, 0, 10, 0, 6); gr.addColorStop(0, 'rgba(220,245,255,1)'); gr.addColorStop(1, 'rgba(140,210,255,0)'); c.fillStyle = gr; c.beginPath(); c.arc(10, 0, 6, 0, 7); c.fill(); break; }
@@ -3269,7 +3285,7 @@ function drawHeld(c, wk, col) {
 }
 
 /* ---------------- Íconos de armas ---------------- */
-const ICON_OF = { carpincho: 'capy', pogo: 'guitar', murcielagos: 'bat', portales: 'portal', kiaura: 'energy', liga: 'star', plaga: 'burrow', drones: 'fighter', sandia: 'melon', frutillas: 'berry', coco: 'coco', mate: 'mate', piano: 'piano', gallina: 'hen', bombo: 'drum', saxo: 'sax', platillos: 'cymbal', llama: 'llama', espadon: 'sword', yelmo: 'helm', brazocanon: 'blaster', baba: 'gas', patarana: 'boot', aplauso: 'sound', deslizada: 'dash', micro: 'mic', bajohacha: 'axe', escudazo: 'shieldbash', vuelo: 'dash', lazo: 'whip', torbellino: 'quake', punoki: 'fist', termica: 'grenade', plasma: 'saber', vacio: 'sound', blaster: 'blaster', cosmica: 'quake', ballesta: 'arrow', rugido: 'sound', banana: 'banana', bendita: 'holy', burro: 'donkey', muchachos: 'flagAR', cohete: 'rocket', misil: 'missile', mortero: 'cluster', racimog: 'cluster', dinamita: 'dynamite', mina: 'mine', barril: 'barrel', roca: 'rock', termobarica: 'thermo', granada: 'grenade', mega: 'mega', pegajosa: 'sticky', incendiaria: 'incend', bombardero: 'plane', napalm: 'napalm', heli: 'heli', balistico: 'ballistic', artilleria: 'shells', aereo: 'bombs', escopeta: 'shotgun', rayo: 'beam', lanzallamas: 'flame', aliento: 'breath', martillo: 'hammer', teleport: 'tele', jetpack: 'jet', salto: 'leap', viga: 'girder', muro: 'wall', taladro: 'drill', madriguera: 'burrow', onda: 'energy', esfera: 'sphere', escudo: 'shield', enjambre: 'swarm', repulsor: 'repulsor', relampago: 'bolt', tormenta: 'storm', golpe: 'quake', vision: 'eye', espada: 'sword', carrera: 'dash', carga: 'lance', bumeran: 'boomerang', gancho: 'hook', cuerda: 'hook', bungee: 'leap', baston: 'staff', guitarra: 'guitar', grito: 'sound', orbital: 'satellite', rata: 'rat', pato: 'duck', lavarropas: 'washer', vinilo: 'disc', iman: 'magnet', agujero: 'hole', gas: 'gas', abejas: 'hive', saltarina: 'bmine', gnomo: 'gnome', rafaga: 'kivolley', rayoperf: 'beam', meditar: 'lotus', flecha: 'arrow', lluvia: 'arrows', dobles: 'pistols', luzmuro: 'lightwall', punoluz: 'lightfist', tridente: 'trident', ola: 'wave', latigo: 'whip', risa: 'laugh', ramo: 'bouquet', redoble: 'drum', platillo: 'cymbal', puno: 'fist', patada: 'boot', cuchillo: 'knife', bate: 'bat', hacha: 'axe', motosierra: 'saw' };
+const ICON_OF = { carpincho: 'capy', pogo: 'guitar', murcielagos: 'bat', portales: 'portal', kiaura: 'energy', liga: 'star', plaga: 'burrow', drones: 'fighter', sandia: 'melon', frutillas: 'berry', coco: 'coco', mate: 'mate', piano: 'piano', gallina: 'hen', bombo: 'drum', saxo: 'sax', platillos: 'cymbal', llama: 'llama', espadon: 'sword', yelmo: 'helm', brazocanon: 'blaster', baba: 'gas', patarana: 'boot', aplauso: 'sound', deslizada: 'dash', micro: 'mic', bajohacha: 'axe', escudazo: 'shieldbash', vuelo: 'dash', lazo: 'whip', torbellino: 'quake', punoki: 'fist', termica: 'grenade', plasma: 'saber', vacio: 'sound', blaster: 'blaster', cosmica: 'quake', ballesta: 'arrow', rugido: 'sound', banana: 'banana', bendita: 'holy', burro: 'donkey', muchachos: 'flagAR', cohete: 'rocket', misil: 'missile', mortero: 'cluster', racimog: 'cluster', dinamita: 'dynamite', mina: 'mine', barril: 'barrel', roca: 'rock', termobarica: 'thermo', granada: 'grenade', mega: 'mega', pegajosa: 'sticky', incendiaria: 'incend', bombardero: 'plane', napalm: 'napalm', heli: 'heli', balistico: 'ballistic', artilleria: 'shells', aereo: 'bombs', escopeta: 'shotgun', rayo: 'beam', lanzallamas: 'flame', aliento: 'breath', martillo: 'hammer', teleport: 'tele', jetpack: 'jet', salto: 'leap', viga: 'girder', muro: 'wall', taladro: 'drill', madriguera: 'burrow', onda: 'energy', esfera: 'sphere', escudo: 'shield', enjambre: 'swarm', repulsor: 'repulsor', relampago: 'bolt', tormenta: 'storm', golpe: 'quake', vision: 'eye', espada: 'sword', carrera: 'dash', carga: 'lance', bumeran: 'boomerang', gancho: 'hook', rotar: 'portal', cuerda: 'hook', bungee: 'leap', baston: 'staff', guitarra: 'guitar', grito: 'sound', orbital: 'satellite', rata: 'rat', pato: 'duck', lavarropas: 'washer', vinilo: 'disc', iman: 'magnet', agujero: 'hole', gas: 'gas', abejas: 'hive', saltarina: 'bmine', gnomo: 'gnome', rafaga: 'kivolley', rayoperf: 'beam', meditar: 'lotus', flecha: 'arrow', lluvia: 'arrows', dobles: 'pistols', luzmuro: 'lightwall', punoluz: 'lightfist', tridente: 'trident', ola: 'wave', latigo: 'whip', risa: 'laugh', ramo: 'bouquet', redoble: 'drum', platillo: 'cymbal', puno: 'fist', patada: 'boot', cuchillo: 'knife', bate: 'bat', hacha: 'axe', motosierra: 'saw' };
 function drawIcon(c, k) {
   const Lc = '#e6ded2', Dc = '#8d877d', Ac = '#e8552a', Yc = '#d4a017', Bc = '#8fd0ff';
   const ln = (pts, w, col) => { c.strokeStyle = col || Lc; c.lineWidth = w; c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.stroke(); };
@@ -3951,7 +3967,7 @@ function updateHud() {
   $('pm').classList.toggle('dim', !(human && usesPow(T.sel)));
   if (g.cur) { const pc = Math.round(g.cur.pow * 100); setTxt('pmtxt', pc + '%'); const h = pc + '%'; if (hudCache.pmh !== h) { hudCache.pmh = h; $('pmfill').style.height = h; $('pm').setAttribute('aria-valuenow', pc); } }
   $('bf').classList.toggle('down', !!g.charge);
-  setTxt('bj', g.cur && g.cur.rope ? 'Subir' : T && T.sel === 'viga' && human ? 'Girar' : g.cur && g.cur.jet > 0 ? 'Impulso' : 'Salto'); { const rp = !!(g.cur && g.cur.rope); if ($('bdn').hidden === rp) $('bdn').hidden = !rp; const dp = !!(humanAim() && T && canDepo(T.sel)); if ($('bdrop').hidden === dp) $('bdrop').hidden = !dp; }
+  setTxt('bj', g.cur && g.cur.rope ? 'Subir' : T && T.sel === 'viga' && human ? 'Girar' : g.cur && g.cur.jet > 0 ? 'Impulso' : 'Salto'); { const rp = !!(g.cur && g.cur.rope); if ($('bdn').hidden === rp) $('bdn').hidden = !rp; if ($('brel').hidden === rp) $('brel').hidden = !rp; const dp = !!(humanAim() && T && canDepo(T.sel)); if ($('bdrop').hidden === dp) $('bdrop').hidden = !dp; }
 }
 function updateWeaponBtn() {
   if (!g || !g.cur) return;
@@ -3970,9 +3986,9 @@ function openPicker() {
   if (!pk.hidden) { pk.hidden = true; return; }
   const btn = k => `<button data-w="${k}" class="${T.sel === k ? 'sel' : ''}" ${avail(T, u, k) && !(g.sg > 0) ? '' : 'disabled'}>${icoImg(k)}<b>${WEAPONS[k].n}</b><span>${lockTxt(T, u, k) || (T.ammo[k] === INF ? '∞' : 'quedan ' + T.ammo[k])}</span></button>`;
   const powers = powersFor(u, T);
-  const cell = k => { const lt = lockTxt(T, u, k), am = T.ammo[k], badge = lt ? `<i class="lk">${lt.startsWith('recarga') ? '⟳' + u.pcd : 'R' + DELAY[k]}</i>` : am === INF ? '' : `<i>${am}</i>`;
+  const cell = k => { const lt = lockTxt(T, u, k), am = T.ammo[k], badge = lt ? `<i class="lk">${lt.startsWith('recarga') ? '⟳' + u.pcd : DELAY[k] && (T.turns || 0) < DELAY[k] ? 'R' + DELAY[k] : '⊘'}</i>` : am === INF ? '' : `<i>${am}</i>`;
     return `<button data-w="${k}" class="${T.sel === k ? 'sel' : ''}" ${avail(T, u, k) && !(g.sg > 0) ? '' : 'disabled'}>${icoImg(k)}<b>${esc(WEAPONS[k].n)}</b>${badge}</button>`; };
-  const spCell = (k, sq) => { const lt = lockTxt(T, u, k), am = T.ammo[k], badge = lt ? `<i class="lk">${lt.startsWith('recarga') ? '⟳' + u.pcd : 'R' + DELAY[k]}</i>` : am === INF ? '' : `<i>${am}</i>`;
+  const spCell = (k, sq) => { const lt = lockTxt(T, u, k), am = T.ammo[k], badge = lt ? `<i class="lk">${lt.startsWith('recarga') ? '⟳' + u.pcd : DELAY[k] && (T.turns || 0) < DELAY[k] ? 'R' + DELAY[k] : '⊘'}</i>` : am === INF ? '' : `<i>${am}</i>`;
     return `<button data-w="${k}" class="spc ${sq ? 'sqd' : ''} ${T.sel === k ? 'sel' : ''}" ${avail(T, u, k) && !(g.sg > 0) ? '' : 'disabled'}>${icoImg(k)}<b>${esc(WEAPONS[k].n)}</b>${badge}</button>`; };
   const sqK = powers.filter(k => WEAPONS[k].squad), indK = powers.filter(k => !WEAPONS[k].squad);
   const special = powers.length ? `<div class="wgrp sp" style="--tc:${T.color}"><div class="sptitle">★ Especiales</div>` +
@@ -4006,7 +4022,7 @@ function cycleWeapon(dir) {
 }
 function myLlama() { if (!g || g.phase !== 'fly' || g.mode === 'demo') return null; const p = g.proj.find(q => (q.k === 'llama' || (WEAPONS[q.k].act2 && q.magT == null)) && !q.dead && q.owner); return p && !g.teams[p.owner.team].ai && netMine(p.owner.team) ? p : null; }
 function llamaAct(remoteTeam) {
-  if (g && g.cur && g.cur.rope && (g.phase === 'retreat' || (g.phase === 'aim' && ['cuerda', 'bungee'].includes(g.teams[g.cur.team].sel)))) {
+  if (g && g.cur && g.cur.rope && (remoteTeam != null || g.phase === 'retreat' || (g.phase === 'aim' && g.teams[g.cur.team].sel === 'bungee'))) {
     const ti = g.cur.team;
     if (remoteTeam == null) { if (g.teams[ti].ai || !netMine(ti)) return false; if (NET.role === 'guest' && g.mode === 'net') { netSend({ t: 'act' }); return true; } }
     else if (remoteTeam !== ti) return false;
@@ -4306,7 +4322,7 @@ function jumpRelease() {
   JT.last = performance.now();
   JT.tap = setTimeout(() => { JT.tap = 0; if (humanMove()) jumpKind(g.cur, 'fwd'); }, 200);
 }
-holdBtn('bj', 'j', jumpPress); holdBtn('bdn', 'dn'); $('bdrop').addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); depoFire(); });
+holdBtn('bj', 'j', jumpPress); holdBtn('bdn', 'dn'); $('brel').addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); ropeLetGo(); }); $('bdrop').addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); depoFire(); });
 $('bj').addEventListener('pointerup', jumpRelease); $('bj').addEventListener('pointercancel', jumpRelease);
 function startCharge() {
   if (!humanAim() || g.charge) return;
@@ -4394,6 +4410,7 @@ addEventListener('keydown', e => {
   if (!humanMove()) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault();
   if (e.code === 'Space' && !e.repeat) startCharge();
+  if ((e.code === 'Enter' || e.code === 'KeyJ') && !e.repeat && g.cur.rope && !canDepo(g.teams[g.cur.team].sel)) { ropeLetGo(); return; }
   if ((e.code === 'Enter' || e.code === 'KeyJ') && !e.repeat && (!(g.cur.jet > 0) || canDepo(g.teams[g.cur.team].sel))) jumpPress();
   if (e.code === 'Backspace' && !e.repeat) { e.preventDefault(); jumpKind(g.cur, 'back'); }
   const fk = /^F([1-9]|10)$/.exec(e.code); if (fk) { e.preventDefault(); if (g.phase === 'aim') groupKey(+fk[1] - 1); }
@@ -4413,7 +4430,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '52';
+const BUILD = '53';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
