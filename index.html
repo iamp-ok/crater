@@ -241,8 +241,8 @@ select option{background:#1a1d24;color:#fff}
     <button id="bl" class="pad" aria-label="Caminar a la izquierda">◀</button>
     <button id="br" class="pad" aria-label="Caminar a la derecha">▶</button>
     <button id="bj" class="pad small">Salto</button>
+    <button id="brel" class="pad small" hidden>Subir</button>
     <button id="bdn" class="pad small" hidden>Bajar</button>
-    <button id="brel" class="pad small" hidden>Soltar</button>
   </div>
   <div class="grp">
     <button id="bs" class="pad pwr sqd" hidden aria-label="Poder de equipo"><img id="sico" alt=""><small>EQUIPO</small></button>
@@ -513,8 +513,8 @@ const WEAPONS = {
   martillo:    { c: 'Cuerpo a cuerpo', n: 'Mazo', type: 'melee', d: 34, reach: 30, knock: 500, ammo: INF, info: 'Golpe pesado que lanza lejos.' },
   hacha:       { c: 'Cuerpo a cuerpo', n: 'Hacha', type: 'melee', d: 50, reach: 30, knock: 300, carve: 16, ammo: 2, info: 'Tajo brutal que también rompe el terreno.' },
   motosierra:  { c: 'Cuerpo a cuerpo', n: 'Motosierra', type: 'melee', d: 15, multi: 5, reach: 30, knock: 420, carve: 10, ammo: 1, info: 'Cinco cortes seguidos y un empujón final.' },
-  cuerda:      { c: 'Movimiento', n: 'Cuerda ninja', type: 'rope', nocd: 1, ammo: 5, info: 'Apuntá a una pared o un techo y disparala. Balanceate con ◀ ▶, Salto sube y Bajar baja. Con la cuerda elegida, Colgado solo podés elegir explosivos para dejar caer con Fuego, y tenés 3 s para escapar. Soltar (o Enter en la PC) te suelta. No termina tu turno.' },
-  bungee:      { c: 'Movimiento', n: 'Bungee', type: 'bungee', ammo: 3, info: 'Solo desde un borde, mirando al vacío: saltás atado a una cuerda elástica. ◀ ▶ para balancearte, Subir y Bajar cambian el largo. Colgado, Fuego deja caer explosivos y Soltar te suelta.' },
+  cuerda:      { c: 'Movimiento', n: 'Cuerda ninja', type: 'rope', nocd: 1, ammo: 5, info: 'Apuntá a una pared o un techo y disparala. Balanceate con ◀ ▶; Subir y Bajar cambian el largo. Colgado solo podés elegir explosivos: Dejar (Salto, o Enter en la PC) los deja caer y tenés 3 s para escapar. Fuego te suelta. No termina tu turno.' },
+  bungee:      { c: 'Movimiento', n: 'Bungee', type: 'bungee', ammo: 3, info: 'Solo desde un borde, mirando al vacío: saltás atado a una cuerda elástica. ◀ ▶ para balancearte, Subir y Bajar cambian el largo. Colgado, Dejar (Salto o Enter) deja caer explosivos y Fuego te suelta.' },
   jetpack:     { c: 'Movimiento', n: 'Mochila cohete', type: 'jet', ammo: 2, info: 'Vuela 5 s con ◀ ▶ y Salto. Luego puedes disparar.' },
   salto:       { c: 'Movimiento', n: 'Supersalto', type: 'leap', pow: 1, ammo: 3, info: 'Te lanza con el ángulo y la potencia elegidos, sin daño al caer.' },
   teleport:    { c: 'Movimiento', n: 'Teletransporte', type: 'tele', tgt: 1, ammo: 3, info: 'Toca el destino. Termina tu turno.' },
@@ -1679,7 +1679,7 @@ function fireCore() {
       if (!gap) { banner('Solo desde un borde', '#e8552a', 'Caminá hasta el borde y mirá hacia el vacío'); return; }
       consume(); u.rope = { x: Math.round(u.x + f * 4), y: Math.round(u.y), len: 0, rest: 150, bungee: 1 };
       u.air = true; u.st = null; u.noFall = true; u.rot = 0; u.spin = 0; u.x += f * 8; u.vx = f * 90; u.vy = -70;
-      sfx.jump(); banner('¡Bungee!', T.color, 'Soltar te suelta'); afterUse(T, k); pickDepo(T, u); break;
+      sfx.jump(); banner('¡Bungee!', T.color, 'Fuego te suelta'); afterUse(T, k); pickDepo(T, u); break;
     }
     case 'grapple': {
       const dx = u.tgt.x - u.x, dy = u.tgt.y - (u.y - 20), L = Math.hypot(dx, dy);
@@ -2519,7 +2519,7 @@ function ropeStep(u, dt) {
   const R = u.rope;
   if (!u.alive || u !== g.cur || !(g.phase === 'aim' || g.phase === 'retreat')) { u.rope = null; return false; }
   const human = !g.teams[u.team].ai && !paused;
-  const lr = human ? (hold.r || keys.ArrowRight ? 1 : 0) - (hold.l || keys.ArrowLeft ? 1 : 0) : 0, up = human && (hold.j || keys.ArrowUp), dn = human && (hold.dn || keys.ArrowDown);
+  const lr = human ? (hold.r || keys.ArrowRight ? 1 : 0) - (hold.l || keys.ArrowLeft ? 1 : 0) : 0, up = human && (hold.up || keys.ArrowUp), dn = human && (hold.dn || keys.ArrowDown);
   if (lr) u.face = lr;
   u.vx += lr * (R.bungee ? 230 : 400) * dt; u.vy += G * dt;
   if (R.bungee) {
@@ -3973,7 +3973,7 @@ function updateHud() {
   $('pm').classList.toggle('dim', !(human && usesPow(T.sel)));
   if (g.cur) { const pc = Math.round(g.cur.pow * 100); setTxt('pmtxt', pc + '%'); const h = pc + '%'; if (hudCache.pmh !== h) { hudCache.pmh = h; $('pmfill').style.height = h; $('pm').setAttribute('aria-valuenow', pc); } }
   $('bf').classList.toggle('down', !!g.charge);
-  setTxt('bj', g.cur && g.cur.rope ? 'Subir' : T && T.sel === 'viga' && human ? 'Girar' : g.cur && g.cur.jet > 0 ? 'Impulso' : 'Salto'); { const rp = !!(g.cur && g.cur.rope); if ($('bdn').hidden === rp) $('bdn').hidden = !rp; if ($('brel').hidden === rp) $('brel').hidden = !rp; const dp = !!(humanAim() && T && canDepo(T.sel)); if ($('bdrop').hidden === dp) $('bdrop').hidden = !dp; }
+  setTxt('bj', g.cur && g.cur.rope ? 'Dejar' : T && T.sel === 'viga' && human ? 'Girar' : g.cur && g.cur.jet > 0 ? 'Impulso' : 'Salto'); { const rp = !!(g.cur && g.cur.rope); if ($('bdn').hidden === rp) $('bdn').hidden = !rp; if ($('brel').hidden === rp) $('brel').hidden = !rp; const dp = !!(humanAim() && T && canDepo(T.sel)); if ($('bdrop').hidden === dp) $('bdrop').hidden = !dp; }
 }
 function updateWeaponBtn() {
   if (!g || !g.cur) return;
@@ -4028,7 +4028,7 @@ function cycleWeapon(dir) {
 }
 function myLlama() { if (!g || g.phase !== 'fly' || g.mode === 'demo') return null; const p = g.proj.find(q => (q.k === 'llama' || (WEAPONS[q.k].act2 && q.magT == null)) && !q.dead && q.owner); return p && !g.teams[p.owner.team].ai && netMine(p.owner.team) ? p : null; }
 function llamaAct(remoteTeam) {
-  if (g && g.cur && g.cur.rope && (remoteTeam != null || g.phase === 'retreat' || false)) {
+  if (g && g.cur && g.cur.rope && (g.phase === 'aim' || g.phase === 'retreat')) {
     const ti = g.cur.team;
     if (remoteTeam == null) { if (g.teams[ti].ai || !netMine(ti)) return false; if (NET.role === 'guest' && g.mode === 'net') { netSend({ t: 'act' }); return true; } }
     else if (remoteTeam !== ti) return false;
@@ -4328,7 +4328,7 @@ function jumpRelease() {
   JT.last = performance.now();
   JT.tap = setTimeout(() => { JT.tap = 0; if (humanMove()) jumpKind(g.cur, 'fwd'); }, 200);
 }
-holdBtn('bj', 'j', jumpPress); holdBtn('bdn', 'dn'); $('brel').addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); ropeLetGo(); }); $('bdrop').addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); depoFire(); });
+holdBtn('bj', 'j', jumpPress); holdBtn('bdn', 'dn'); holdBtn('brel', 'up'); $('bdrop').addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); depoFire(); });
 $('bj').addEventListener('pointerup', jumpRelease); $('bj').addEventListener('pointercancel', jumpRelease);
 function startCharge() {
   if (!humanAim() || g.charge) return;
@@ -4416,7 +4416,6 @@ addEventListener('keydown', e => {
   if (!humanMove()) return;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(e.code)) e.preventDefault();
   if (e.code === 'Space' && !e.repeat) startCharge();
-  if ((e.code === 'Enter' || e.code === 'KeyJ') && !e.repeat && g.cur.rope && (g.phase !== 'aim' || !canDepo(g.teams[g.cur.team].sel))) { ropeLetGo(); return; }
   if ((e.code === 'Enter' || e.code === 'KeyJ') && !e.repeat && (!(g.cur.jet > 0) || canDepo(g.teams[g.cur.team].sel))) jumpPress();
   if (e.code === 'Backspace' && !e.repeat) { e.preventDefault(); jumpKind(g.cur, 'back'); }
   const fk = /^F([1-9]|10)$/.exec(e.code); if (fk) { e.preventDefault(); if (g.phase === 'aim') groupKey(+fk[1] - 1); }
@@ -4425,7 +4424,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') $('mapbtn').click();
 });
 addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space') releaseCharge(); if (e.code === 'Enter' || e.code === 'KeyJ') jumpRelease(); });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; hold.l = hold.r = hold.j = hold.dn = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; hold.l = hold.r = hold.j = hold.dn = hold.up = false; });
 
 /* ---------------- Multijugador en línea ----------------
    El anfitrión simula la partida completa y manda el estado ~20 veces por segundo.
@@ -4436,7 +4435,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '54';
+const BUILD = '55';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
@@ -4552,10 +4551,10 @@ function netHostPre() {
   if (NET.role !== 'host' || !g || g.mode !== 'net' || !g.cur) return;
   const T = g.teams[g.cur.team]; if (T.ai || NET.mine.includes(g.cur.team)) { NET.remote = null; return; }
   const r = NET.remote && NET.remote.team === g.cur.team ? NET.remote : { i: {} };
-  netSaved = { l: hold.l, r: hold.r, j: hold.j, dn: hold.dn, k: REMOTE_KEYS.map(k => keys[k]) };
-  hold.l = !!r.i.l; hold.r = !!r.i.r; hold.j = !!r.i.j; hold.dn = !!r.i.dn; REMOTE_KEYS.forEach(k => { keys[k] = !!r.i[k]; });
+  netSaved = { l: hold.l, r: hold.r, j: hold.j, dn: hold.dn, up: hold.up, k: REMOTE_KEYS.map(k => keys[k]) };
+  hold.l = !!r.i.l; hold.r = !!r.i.r; hold.j = !!r.i.j; hold.dn = !!r.i.dn; hold.up = !!r.i.up; REMOTE_KEYS.forEach(k => { keys[k] = !!r.i[k]; });
 }
-function netHostPost() { if (!netSaved) return; hold.l = netSaved.l; hold.r = netSaved.r; hold.j = netSaved.j; hold.dn = netSaved.dn; REMOTE_KEYS.forEach((k, i) => { keys[k] = netSaved.k[i]; }); netSaved = null; }
+function netHostPost() { if (!netSaved) return; hold.l = netSaved.l; hold.r = netSaved.r; hold.j = netSaved.j; hold.dn = netSaved.dn; hold.up = netSaved.up; REMOTE_KEYS.forEach((k, i) => { keys[k] = netSaved.k[i]; }); netSaved = null; }
 function netHostSend() {
   if (NET.role !== 'host' || !g || g.mode !== 'net') return;
   const now = performance.now(); if (now - NET.lastSend < 50) return; NET.lastSend = now;
@@ -4627,7 +4626,7 @@ function guestTick(dt) {
   }
   if (mine && (g.phase === 'aim' || g.phase === 'retreat' || g.phase === 'fly')) {
     if (g.phase !== 'fly' && !(u.jet > 0) && !u.air) { if (hold.l || keys.ArrowLeft) u.face = -1; else if (hold.r || keys.ArrowRight) u.face = 1; }
-    guestInT += dt; if (guestInT > .05) { guestInT = 0; const T = g.teams[u.team]; netSend({ t: 'in', i: { ch: !!g.charge, l: hold.l, r: hold.r, j: hold.j, dn: hold.dn, ArrowLeft: keys.ArrowLeft, ArrowRight: keys.ArrowRight, ArrowUp: keys.ArrowUp, ArrowDown: keys.ArrowDown, Enter: keys.Enter }, a: { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt }, sel: T.sel, fuse: T.fuse, cf: T.cfuse }); }
+    guestInT += dt; if (guestInT > .05) { guestInT = 0; const T = g.teams[u.team]; netSend({ t: 'in', i: { ch: !!g.charge, l: hold.l, r: hold.r, j: hold.j, dn: hold.dn, up: hold.up, ArrowLeft: keys.ArrowLeft, ArrowRight: keys.ArrowRight, ArrowUp: keys.ArrowUp, ArrowDown: keys.ArrowDown, Enter: keys.Enter }, a: { face: u.face, elev: u.elev, pow: u.pow, tgt: u.tgt }, sel: T.sel, fuse: T.fuse, cf: T.cfuse }); }
   }
   if (g.phase === 'over') { g.overT = (g.overT || 0) + dt; if (g.overT > 5.4 && !NET.shownEnd) { NET.shownEnd = true; showEnd(); } }
   if (NET.lastRecv && performance.now() - NET.lastRecv > 8000 && !netRe) { NET.lastRecv = 0; netReconnect(); }
