@@ -3180,6 +3180,14 @@ function drawHead(c, A, col, skin, s, t) {
   }
   // borde de luz cálida en el perfil
 }
+// el gusano también tiene un bracito para sostener y apuntar
+function drawWormArm(c, col, a, wk) {
+  c.save(); c.translate(3.2, -24); c.rotate(a);
+  limb(c, 0, 0, 5.5, .6, 2.1, 1.8, '#b5786a', 1, false);
+  limb(c, 5.5, .6, 10, 0, 1.8, 1.5, '#b5786a', 1, false);
+  c.translate(2.2, 0); drawHeld(c, wk, col); handAt(c, 7.6, 0, '#c98a7a', 1);
+  c.restore();
+}
 function drawWorm(c, col, s, t, ph) {
   const body = '#b5786a', sw = Math.sin(t * 3) * .8 + (ph ? Math.sin(ph * 6.283) * 1.2 : 0);
   const pts = [[-6, -2.5, 3.6], [-4, -6, 4], [-1.5, -10, 4.2], [.5 + sw * .3, -14.5, 4.2], [1.5 + sw * .6, -19, 4.2], [2.2 + sw, -23.5, 4.4]];
@@ -3602,6 +3610,16 @@ function drawAim(u) {
     else { const gy = groundY(x), R = w.r || 60; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x, gy - 700); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.ellipse(x, gy, (w.spread || R) * pulse, 10, 0, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 14, gy - 30); ctx.lineTo(x + 14, gy - 30); ctx.moveTo(x, gy - 44); ctx.lineTo(x, gy - 16); ctx.stroke(); }
     ctx.restore(); return;
   }
+  if (w.type === 'rope') {
+    // mira de la cuerda: línea punteada hasta donde se engancharía
+    let hx = null, hy = null, ex = cx, ey = cy;
+    for (let d = 14; d < 520; d += 3) { const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d; if (x < 0 || x > W || y > g.water) break; ex = x; ey = y; if (sol(x, y)) { hx = x; hy = y; break; } }
+    ctx.save(); ctx.lineWidth = 1.8; ctx.setLineDash([6, 6]); ctx.strokeStyle = hx != null ? 'rgba(240,230,200,.85)' : 'rgba(240,230,200,.35)';
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
+    if (hx != null) { const pl = 1 + Math.sin(g.time * 6) * .15; ctx.strokeStyle = '#9fbf5a'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(hx, hy, 7 * pl, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(hx - 11, hy); ctx.lineTo(hx - 4, hy); ctx.moveTo(hx + 4, hy); ctx.lineTo(hx + 11, hy); ctx.moveTo(hx, hy - 11); ctx.lineTo(hx, hy - 4); ctx.moveTo(hx, hy + 4); ctx.lineTo(hx, hy + 11); ctx.stroke(); }
+    else { ctx.strokeStyle = 'rgba(232,85,42,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ex - 5, ey - 5); ctx.lineTo(ex + 5, ey + 5); ctx.moveTo(ex + 5, ey - 5); ctx.lineTo(ex - 5, ey + 5); ctx.stroke(); }
+    ctx.restore(); return;
+  }
   if (w.type === 'beam' || w.type === 'scan' || w.type === 'melee') {
     // cuerpo a cuerpo: la línea marca hacia dónde sale volando el golpeado
     const L = w.type === 'melee' ? 170 : 320, a2 = w.type === 'melee' ? (u.face > 0 ? -clamp(u.elev || 0, -.15, 1.45) : Math.PI + clamp(u.elev || 0, -.15, 1.45)) : a;
@@ -3669,13 +3687,13 @@ function drawUnit(u) {
   if (byeK >= 1.6 && !u.air) { const q = (byeK - 1.6) / (BYE_T - 1.6); ctx.translate((Math.random() - .5) * 3 * q, 0); ctx.globalCompositeOperation = 'lighter'; glow(0, -22, 28 + 14 * q, 'rgba(255,120,60,1)', .25 + .5 * q * (Math.sin(g.time * 30) > 0 ? 1 : .5)); ctx.globalCompositeOperation = 'source-over'; }
   if (u.jet > 0 && act) { ctx.fillStyle = '#4b505a'; RR(ctx, -u.face * 8 - 3, -35, 6, 13, 2); }
   let aimA = null, wk = null;
-  if (act && g.phase === 'aim' && !u.air && !u.st) { wk = T.sel; const w = WEAPONS[wk]; if (!['jet', 'dash', 'drop', 'mine', 'walker'].includes(w.type)) aimA = w.tgt ? (u.face > 0 ? -.6 : Math.PI + .6) : aimAngle(u); }
+  if (act && g.phase === 'aim' && (!u.air || T.sel === 'cuerda') && !u.st) { wk = T.sel; const w = WEAPONS[wk]; if (!['jet', 'dash', 'drop', 'mine', 'walker'].includes(w.type)) aimA = w.tgt ? (u.face > 0 ? -.6 : Math.PI + .6) : aimAngle(u); }
   const worm = CLASSES[u.cls].worm;
   const waving = byeK >= 0 && byeK < 1.6 && !u.air && !worm;
   ctx.drawImage(bodySprite(u.cls, T.color, u.face, pose, frame, (aimA == null || worm) && !waving), -35, -62, 70, 70);
   if (waving) { const up = Math.min(1, byeK / .25), wa = -0.5 - 1.35 * up + .38 * Math.sin(byeK * 13) * up; ctx.save(); ctx.scale(u.face, 1); ctx.lineCap = 'round'; drawArm(ctx, u.cls, T.color, u.face, wa, null); ctx.restore(); }
   if (u.poison > 0 && Math.random() < .12) P(u.x + (Math.random() - .5) * 10, u.y - 40, 0, -25, 1, 2, '#9fd04a', 'spark');
-  if (aimA != null && !worm) { ctx.save(); ctx.scale(u.face, 1); ctx.lineCap = 'round'; drawArm(ctx, u.cls, T.color, u.face, u.face > 0 ? aimA : Math.PI - aimA, wk); ctx.restore(); }
+  if (aimA != null) { ctx.save(); ctx.scale(u.face, 1); ctx.lineCap = 'round'; if (worm) drawWormArm(ctx, T.color, u.face > 0 ? aimA : Math.PI - aimA, wk); else drawArm(ctx, u.cls, T.color, u.face, u.face > 0 ? aimA : Math.PI - aimA, wk); ctx.restore(); }
   if (u.hp < u.max * .35 && u.hp > 0 && Math.random() < .08) P(u.x + (Math.random() - .5) * 6, u.y - 30, 0, -20, .8, 1.5, '#7a1a14', 'debris', 300);
   ctx.restore();
 }
@@ -4395,7 +4413,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '50';
+const BUILD = '51';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
