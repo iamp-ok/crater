@@ -525,7 +525,7 @@ const WEAPONS = {
   jetpack:     { c: 'Movimiento', n: 'Mochila cohete', type: 'jet', ammo: 2, info: 'Vuela 5 s con ◀ ▶ y Salto. Luego puedes disparar.' },
   salto:       { c: 'Movimiento', n: 'Supersalto', type: 'leap', pow: 1, ammo: 3, info: 'Te lanza con el ángulo y la potencia elegidos, sin daño al caer.' },
   teleport:    { c: 'Movimiento', n: 'Teletransporte', type: 'tele', tgt: 1, ammo: 3, info: 'Toca el destino. Termina tu turno.' },
-  rotar:       { c: 'Movimiento', n: 'Rotar guerrero', type: 'swap', nocd: 1, ammo: 2, info: 'Cambiás al siguiente guerrero de tu equipo y seguís con el mismo turno.' },
+  rotar:       { c: 'Movimiento', n: 'Rotar guerrero', type: 'swap', tgt: 1, nocd: 1, ammo: 2, info: 'Tocá al guerrero de tu equipo que querés usar y apretá Fuego: el turno sigue con él. Sin elegir, pasa al siguiente.' },
   viga:        { c: 'Construcción', n: 'Viga', type: 'girder', tgt: 1, ammo: 4, info: 'Toca dónde ponerla. Salto la gira.' },
   muro:        { c: 'Construcción', n: 'Muro de roca', type: 'wall', tgt: 1, ammo: 3, info: 'Crea un bloque de roca donde toques.' },
   taladro:     { c: 'Construcción', n: 'Taladro', type: 'drill', ammo: 3, info: 'Abre un túnel hacia donde apuntas.' },
@@ -1630,7 +1630,7 @@ function fire() {
 function fireCore() {
   const u = g.cur, T = g.teams[u.team], k = T.sel, w = WEAPONS[k];
   if (!(w.type === 'scan' && g.sg > 0) && !avail(T, u, k)) { const lt = lockTxt(T, u, k); if (lt) banner(WEAPONS[k].n, '#e8552a', lt); return; }
-  if (w.tgt && !u.tgt) { banner('Toca el mapa para elegir el objetivo', '#d4a017'); return; }
+  if (w.tgt && !u.tgt && w.type !== 'swap') { banner('Toca el mapa para elegir el objetivo', '#d4a017'); return; }
   const a = aimAngle(u), m = M(u), dm = m.dmg || 1, rm = m.radius || 1, fd = m.fireDmg || 1;
   const consume = () => { if (!(w.type === 'scan' && g.sg > 0)) T.ammo[k]--; if (w.own && !w.nocd) u.pcd = 3; };
   $('hint').hidden = true; $('picker').hidden = true; cam.px = cam.py = 0;
@@ -1726,6 +1726,7 @@ function fireCore() {
       if (!alive.length) { banner('No hay otro guerrero', '#e8552a'); return; }
       consume(); u.rope = null; u.jet = 0;
       let i = us.indexOf(u), nx = u; for (let k = 1; k <= us.length; k++) { const v = us[(i + k) % us.length]; if (v.alive && v !== u && v.bye == null) { nx = v; break; } }
+      const pick = swapPick(u); if (pick) nx = pick;
       T.cur = us.indexOf(nx); g.cur = nx; nx.idleA = null; nx.tgt = null; if (nx.st === 'down') { nx.st = 'getup'; nx.stT = .4; }
       g.focus = { x: nx.x + nx.face * 80, y: nx.y - 80 }; cam.px = cam.py = 0;
       for (let j = 0; j < 18; j++) P(nx.x, nx.y - CY, (Math.random() - .5) * 160, (Math.random() - .5) * 160, .5, 2, T.color, 'spark');
@@ -3711,9 +3712,17 @@ function drawWater() {
   for (let x = x0; x <= x1; x += 12) ctx.lineTo(x, wave(x));
   ctx.stroke();
 }
+// rotar guerrero: el compañero más cercano a donde tocaste
+function swapPick(u) { if (!u.tgt) return null; let best = null, bd = 90; for (const v of g.units) if (v.team === u.team && v !== u && v.alive && v.bye == null) { const d = Math.hypot(v.x - u.tgt.x, v.y - 25 - u.tgt.y); if (d < bd) { bd = d; best = v; } } return best; }
 function drawAim(u) {
   if (u.rope) return; // colgado se deja caer: sin mira
   const T = g.teams[u.team], k = T.sel, w = WEAPONS[k], a = aimAngle(u), cx = u.x, cy = u.y - SH;
+  if (w.type === 'swap') {
+    const pk = swapPick(u), T0 = g.teams[u.team], pl = 1 + Math.sin(g.time * 6) * .1;
+    ctx.save(); ctx.lineWidth = 2.5;
+    for (const v of g.units) if (v.team === u.team && v !== u && v.alive && v.bye == null) { ctx.strokeStyle = T0.color; ctx.globalAlpha = v === pk ? 1 : .55; ctx.setLineDash(v === pk ? [] : [5, 5]); ctx.beginPath(); ctx.arc(v.x, v.y - 25, (v === pk ? 30 : 26) * pl, 0, 7); ctx.stroke(); }
+    ctx.restore(); return;
+  }
   if (w.tgt) {
     if (!u.tgt) return;
     const { x, y } = u.tgt, pulse = 1 + Math.sin(g.time * 6) * .1;
@@ -4547,7 +4556,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '57';
+const BUILD = '58';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
