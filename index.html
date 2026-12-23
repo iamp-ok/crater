@@ -1447,7 +1447,7 @@ function statTurn() {
   let k = 0; g.units.forEach((v, i) => { if (g.aliveAt[i] && !v.alive) { const s = stOf(a); if (v.team === a.team) s.sk++; else { s.k++; k++; } } });
   const sc = (g.tdmg || 0) + k * 40; g.lastTurn = { n: g.turn, score: sc, name: a.name, team: a.team, d: g.tdmg || 0, k };
   if (sc > 0 && (!g.bestPlay || sc > g.bestPlay.score)) g.bestPlay = { ...g.lastTurn };
-  if (g.shot && !sc && a.alive) decir(a, 'pifia', .6); g.shot = 0;
+  if (g.shot && !sc && a.alive) { decir(a, 'pifia', .6); const mates = g.units.filter(v => v.alive && v !== a && v.team === a.team); if (mates.length && Math.random() < .45) { const m = mates[(Math.random() * mates.length) | 0]; setTimeout(() => decir(m, 'burla', 1), 1500); } } g.shot = 0;
   g.tdmg = 0;
 }
 function nextTurn() {
@@ -1651,6 +1651,7 @@ function fire() {
   try { recStart(snapEncode()); } catch (e) {}
   const u = g.cur, T = g.teams[u.team], k = T.sel, w = WEAPONS[k];
   const dep0 = g.depo; if (u.rope && canDepo(k)) { g.depo = true; T.lastDepo = k; } // colgado, Fuego lo deja caer
+  const pre = w.type === 'air' || w.type === 'plane' ? 'aereo' : (k === 'bendita' || k === 'termobarica') ? 'pesada' : null; if (pre && T.sel === k) { u.sayT = 0; decir(u, pre, .75); }
   try { fireCore(); } finally { g.depo = dep0; }
   if (g.phase !== 'aim' && ['proj', 'scan', 'beam', 'air', 'plane', 'sky', 'volley', 'saw', 'melee'].includes(w.type)) g.shot = 1;
   if (g.phase === 'fly' && g.mode !== 'demo' && !T.ai && u.alive && !(k === 'llama' || w.act2)) { g.phase = 'retreat'; g.retreat = ESC_T; g.retreated = true; }
@@ -2009,7 +2010,8 @@ function hurt(u, dmg) {
   dmg = Math.round(dmg * (M(u).armor || 1));
   if (dmg <= 0) return;
   u.hp = Math.max(0, u.hp - dmg); u.hitT = .35; grunt(u, dmg); statHit(u, dmg);
-  if (u.hp > 0) { if (u.hp < 20 && u.hp + dmg >= 20) decir(u, 'bolsa', .8); else if (dmg >= 6) decir(u, 'golpe', .55); } else if (g.cur && g.cur.alive && g.cur.team !== u.team) setTimeout(() => decir(g.cur, 'mata', .7), 400);
+  const amigo = g.cur && g.cur !== u && g.cur.team === u.team && g.phase !== 'aim';
+  if (u.hp > 0) { if (amigo && dmg >= 6) decir(u, 'amigo', .85); else if (u.hp < 20 && u.hp + dmg >= 20) decir(u, 'bolsa', .8); else if (dmg >= 6) decir(u, 'golpe', .55); if (g.cur && g.cur.alive && g.cur.team !== u.team && dmg >= 35) { const c = g.cur; setTimeout(() => decir(c, 'cabio', .6), 700); } } else if (g.cur && g.cur.alive && g.cur.team !== u.team) setTimeout(() => decir(g.cur, 'mata', .7), 400);
   if (!u.air && u.st !== 'down' && u.st !== 'getup') { u.st = 'flinch'; u.stT = .45; }
   const last = g.texts.find(t => t.u === u && t.life > 1.2);
   if (last) { last.n += dmg; last.t = '-' + last.n; last.life = 1.6; }
@@ -2417,13 +2419,20 @@ function drawShout(v) {
 }
 // frases bien de acá: cada guerrero comenta lo que le pasa (con pausa para no tapar todo)
 const FRASES = {
-  vuela: ['¡Aaaayyy, la puta madreee…!', '¡Me fui a la mierda!', '¡Nooo, mamááá!', '¡Agarrame que me voy!'],
+  vuela: ['¡Aaaayyy, la puta madreee…!', '¡Pero qué hijo de pu…!', '¡Me fui a la mierda!', '¡Nooo, mamááá!', '¡Agarrame que me voy!'],
   golpe: ['¡Daaaleee, botón!', '¡¿Qué hacés, salame?!', '¡Eh, pará la mano!', '¡Pero la reput…!', '¡Ma sí, andá!'],
   sube: ['Ahhh… me hice mierda…', 'Uff, qué palo…', 'Estoy hecho bolsa…', 'Nada, nada, estoy joya…'],
   turno: ['¡Vamos, carajo!', 'Ahora van a ver…', 'Tranqui, que la tengo', '¡Aguante!', 'Dejá, dejá, yo me encargo', 'A ver, a ver…'],
-  mata: ['¡Chau, picho!', '¡Tomá, mamita!', '¡Andá a cantarle a Gardel!', '¡Llorá, pibe!', '¡Ni en pedo zafabas!'],
-  pifia: ['La tiré a la tribuna…', 'Uh, la pifié', 'Ni cerca, papá', '¿Quién movió el viento?', 'Fue el viento, eh'],
+  mata: ['¡Chau, picho!', '¡Chau, chau, adiós…!', '¡Tomá, mamita!', '¡Andá a cantarle a Gardel!', '¡Llorá, pibe!', '¡Ni en pedo zafabas!'],
+  pifia: ['La tiré a la tribuna…', '¡Qué manco que soy…!', 'Uh, la pifié', 'Ni cerca, papá', '¿Quién movió el viento?', 'Fue el viento, eh'],
   bolsa: ['Estoy con lo justo…', 'Me queda un hilito…', '¡Llamen a un médico!'],
+  amigo: ['¡Daaale, forro!', '¡No podés ser tan manco…!', '¿Para quién jugás vos?'],
+  muere: ['Hasta acá llegué…', '¡La quedooo…!', 'Ahí te voy, San Pedro…'],
+  burla: ['¡Ahhhh, sos malísimo!'],
+  aereo: ['¡Tomá, comete esta papita!', 'Esto no es coca, papi…'],
+  pesada: ['Esto no es coca, papi…'],
+  cabio: ['¡Te re cabió!'],
+  quema: ['¡Ahhhh, quema!'],
   agua: ['¡Glu glu… me ahogo!', '¡No sé nadar, loco!']
 };
 // voces grabadas por Mauro (ElevenLabs). VOZ_TXT: texto del globito -> clips
@@ -2504,9 +2513,9 @@ function vozTick() {
   for (const e of (g.vozEv || [])) { const id = 'e' + e.id; if (vozHeard.has(id) || g.time < e.at) continue; vozHeard.add(id); if (g.time - e.at < 2) vozPlay(e.a); }
   if (vozHeard.size > 200) vozHeard.clear();
 }
-function decir(u, tipo, prob = 1) {
-  if (!u || !u.alive || !g || g.mode === 'demo' || REC.play || NET.role === 'guest') return;
-  if (Math.random() > prob || (u.sayT && g.time - u.sayT < 2.6)) return;
+function decir(u, tipo, prob = 1, force = 0) {
+  if (!u || (!u.alive && !force) || !g || g.mode === 'demo' || REC.play || NET.role === 'guest') return;
+  if (Math.random() > prob || (!force && u.sayT && g.time - u.sayT < 2.6)) return;
   const L = FRASES[tipo]; if (!L) return; const i = g.units.indexOf(u); u.sayT = g.time;
   g.says = (g.says || []).filter(q => q.u !== i && q.until > g.time); const withV = L.filter(t => VOZ_TXT[t]), t = withV.length && Math.random() < .7 ? withV[(Math.random() * withV.length) | 0] : L[(Math.random() * L.length) | 0];
   g.says.push({ u: i, s: t, until: g.time + 2.3, a: vozClip(t) });
@@ -2954,7 +2963,7 @@ function updFires(dt) {
     for (const u of g.units) {
       if (!u.alive || M(u).fireImm) continue;
       let fd = 0; for (const f of g.fires) if (f.src !== u && Math.abs(u.x - f.x) < 12 && f.y > u.y - 30 && f.y < u.y + 6) fd = Math.max(fd, f.fd);
-      if (fd) hurt(u, Math.round(4 * fd));
+      if (fd) { hurt(u, Math.round(4 * fd)); if (u.alive) decir(u, 'quema', .5); }
     }
   }
 }
@@ -3203,11 +3212,9 @@ function aiStep(u, T, dt) {
 /* ---------------- Despedida y lápidas ---------------- */
 const BYE_T = 2.3;
 function startBye(v) {
-  if (g.mode !== 'demo' && playTeamSound(g.teams[v.team], 'bye')) { v.bye = g.time; v.st = null; v.idleA = null; v.slide = 0; g.texts.push({ x: v.x, y: v.y - 62, t: '¡Adiós!', c: '#f0e6d8', life: 1.7, small: true }); return; }
+  if (g.mode !== 'demo' && playTeamSound(g.teams[v.team], 'bye')) { v.bye = g.time; v.st = null; v.idleA = null; v.slide = 0; return; }
   v.bye = g.time; v.st = null; v.idleA = null; v.slide = 0;
-  g.texts.push({ x: v.x, y: v.y - 62, t: '¡Adiós!', c: '#f0e6d8', life: 1.7, small: true });
-  const f = (GRUNT[v.cls] ?? 140) || 160, hi = f > 200 ? 1.25 : 1;
-  voice([['a', f * 1.15, 0], ['a', f * 1.2, .14], ['i', f * 1.35, .3], ['o', f * 1.05, .52], ['o', f * .9, .8]], { vol: .11, dl: .1, fm: hi, vib: .02 });
+  decir(v, 'muere', 1, 1); const f = (GRUNT[v.cls] ?? 140) || 160;
   tone(f * 4, f * 3, .5, 'sine', .015, 1.65); noiseHit('highpass', 3000, 6000, .6, .05, 1.6);
 }
 const GRAVE_SHAPES = ['stone', 'cross', 'obelisk', 'urn', 'helm', 'star'];
@@ -5007,7 +5014,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '68';
+const BUILD = '69';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
@@ -5455,7 +5462,7 @@ function start(data) {
   resize(); startDemo(); show('menu'); try { lblSync(); } catch (e) {}
   requestAnimationFrame(t => { last = t; frame(t); });
 }
-window.__crater = { rec: REC, recTick: dt => recTick(dt), dbg: () => ({ ha: humanAim(), cd: canDepo(g.teams[g.cur.team].sel), t: WEAPONS[g.teams[g.cur.team].sel].type }), depoFire: () => depoFire(), get g() { return g; }, get NET() { return NET; }, netReconnect: () => netReconnect(), setAC(a) { AC = a; BUS = null; noiseBuf = null; }, customPlaying: () => !!customSrc, sfx, grunt, unlockAudio, bus: () => bus(), get AC() { return AC; }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, startCamp, launch, fire, cam, save, campaignCfg, drawChar, W: WEAPONS, drawHeld: (...a) => drawHeld(...a), step: n => { for (let i = 0; i < n && g; i++) update(1 / 60); } };
+window.__crater = { rec: REC, recTick: dt => recTick(dt), dbg: () => ({ ha: humanAim(), cd: canDepo(g.teams[g.cur.team].sel), t: WEAPONS[g.teams[g.cur.team].sel].type }), depoFire: () => depoFire(), get g() { return g; }, get NET() { return NET; }, netReconnect: () => netReconnect(), setAC(a) { AC = a; BUS = null; noiseBuf = null; }, customPlaying: () => !!customSrc, sfx, grunt, unlockAudio, bus: () => bus(), get AC() { return AC; }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, explodeAt: (x, y, r, d) => { g.phase = 'fly'; explode(x, y, r, d, {}); }, startCamp, launch, fire, cam, save, campaignCfg, drawChar, W: WEAPONS, bye: startBye, drawHeld: (...a) => drawHeld(...a), step: n => { for (let i = 0; i < n && g; i++) update(1 / 60); } };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
