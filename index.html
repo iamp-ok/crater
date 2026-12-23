@@ -466,6 +466,8 @@ const CLASSES = {
   fisura:     { n: 'Fisura', skill: 'Pícaro y escurridizo: camina rápido y salta más. Poder: punga de bondi.', a: { head: 'gorra', suit: '#22409a', pants: '#22409a', sleeve: '#22409a', trim: '#ffffff', emb: 'none' }, m: { walk: 1.4, jump: 1.15 } },
   politico:   { n: 'Político', skill: 'Tiene contactos: 10% menos daño. Poder: biribiri.', a: { head: 'canoso', hair: '#c4c4c4', suit: '#2a2d3a', pants: '#2a2d3a', emb: 'tie', build: 1.12 }, m: { armor: .9 } },
   asador:     { n: 'Asador', skill: 'Curtido al lado de la parrilla: inmune al fuego y +10 de vida. Poder: choriloco.', a: { head: 'asador', hair: '#2a1a10', suit: '#f4f3ee', sleeve: 'skin', pants: '#cdb68a', shorts: 1, emb: 'none', build: 1.15 }, m: { fireImm: 1, hp: 10 } },
+  tio:        { n: 'El Tío', skill: 'Se las sabe todas: 10% menos daño y +10 de vida. Poderes: la escritura de la abuela y la pala.', a: { head: 'tio', hair: '#9a9a9a', suit: '#3f7a4a', sleeve: '#3f7a4a', pants: '#b9a57e', emb: 'polo', build: 1.2 }, m: { armor: .9, hp: 10 } },
+  chamullero: { n: 'Chamullero', skill: 'Labia infinita: 8 s más por turno. Poder: chamullo.', a: { head: 'chamu', hair: '#0e0b09', suit: '#4a2e1e', sleeve: '#4a2e1e', pants: '#1b1b20', emb: 'chain' }, m: { time: 8 } },
   baterista:  { n: 'Baterista salvaje', skill: '+10 de vida, difícil de empujar. Poderes: redoble sísmico y platillo filoso.', a: { head: 'wild', hair: '#c86a2a', suit: '#1b1b20', pants: '#3a3a40', sleeve: 'skin', emb: 'none' }, m: { hp: 10, knock: .8 } }
 };
 const CKEYS = Object.keys(CLASSES);
@@ -598,6 +600,9 @@ const WEAPONS = {
   punga:       { own: ['fisura'], n: 'Punga de bondi', type: 'bondi', d: 15, ammo: 2, info: 'Llega un colectivo: el Fisura se baja corriendo en cada parada y le saca 15 de energía a cada rival. Se queda con la mitad de lo que roba.' },
   biribiri:    { own: ['politico'], n: 'Biribiri', type: 'speech', d: 12, ammo: 2, info: 'Da un discurso eterno lleno de promesas: todos los rivales pierden 12 de energía de puro aburrimiento.' },
   choriloco:   { own: ['asador'], n: 'Choriloco', type: 'proj', pow: 1, fuse: 1, contactOpt: 1, bounce: .4, r: 62, d: 56, fire: 6, ammo: 3, info: 'Un choripán explosivo que se arroja: estalla al impacto (o con el tiempo que elijas) y deja brasas.' },
+  escritura:   { own: ['tio'], n: 'La escritura de la abuela', type: 'shout', say: '¡El terreno es mío!', ammo: 1, info: 'Saca la escritura de la abuela y grita "¡El terreno es mío!": cada rival pierde el 15% de su energía.' },
+  pala:        { own: ['tio'], n: 'La pala', type: 'shout', say: '¡Agarrá la pala!', d: 20, ammo: 2, info: 'Grita "¡Agarrá la pala!": a los rivales que tienen menos de la mitad de su energía les saca 20.' },
+  chamullo:    { own: ['chamullero'], n: 'Chamullo', type: 'shout', say: 'Escuchame una cosa, hermano…', ammo: 2, info: 'Les habla y los convence: cada rival le da el 10% de su energía.' },
   // Proyectiles secundarios
   mini:        { hidden: 1, r: 26, d: 22 },
   kibola:      { hidden: 1, r: 24, d: 15 },
@@ -646,7 +651,7 @@ const QC = ['¡Ups!', '¡Tomá!', 'Buen tiro', '¡Noooo!', 'Jajaja', '¡Ya vas a
 const DELAY = { llama: 3, piano: 3, burro: 4, bendita: 3, banana: 2, aereo: 2, bombardero: 4, napalm: 4, heli: 4, artilleria: 4, balistico: 5, termobarica: 4, gnomo: 3, agujero: 3, orbital: 3, tormenta: 3, esfera: 3 };
 const HEAVY = k => !!DELAY[k];
 const SQUAD_BY_NAME = { 'Flota Nébula': 'drones', 'Guerreros Ki': 'kiaura', 'Escuadrón Vengador': 'portales', 'Liga Estelar': 'liga', 'La Noche': 'murcielagos', 'Los Ruidosos': 'pogo', 'La Orden': 'muchachos', 'Los Bichos': 'plaga', 'Argenteam': 'fuerza' };
-const SQUAD_OF_CLS = { hincha: 'fuerza', fisura: 'fuerza', politico: 'fuerza', asador: 'fuerza', caballero: 'muchachos', justiciero: 'murcielagos', acrobata: 'murcielagos', felina: 'murcielagos', bufon: 'murcielagos', soldado: 'portales', armadura: 'portales', trueno: 'portales', titan: 'portales', arquero: 'portales', espia: 'portales', estelar: 'liga', amazona: 'liga', velocista: 'liga', linterna: 'liga', acuatico: 'liga', rockero: 'pogo', frontman: 'pogo', maquillado: 'pogo', baterista: 'pogo', ki: 'kiaura', kijoven: 'kiaura', monje: 'kiaura', gusano: 'plaga', aracnido: 'plaga', robot: 'drones', lordvacio: 'drones', asalto: 'drones', mistico: 'drones', bestia: 'drones' };
+const SQUAD_OF_CLS = { tio: 'fuerza', chamullero: 'fuerza', hincha: 'fuerza', fisura: 'fuerza', politico: 'fuerza', asador: 'fuerza', caballero: 'muchachos', justiciero: 'murcielagos', acrobata: 'murcielagos', felina: 'murcielagos', bufon: 'murcielagos', soldado: 'portales', armadura: 'portales', trueno: 'portales', titan: 'portales', arquero: 'portales', espia: 'portales', estelar: 'liga', amazona: 'liga', velocista: 'liga', linterna: 'liga', acuatico: 'liga', rockero: 'pogo', frontman: 'pogo', maquillado: 'pogo', baterista: 'pogo', ki: 'kiaura', kijoven: 'kiaura', monje: 'kiaura', gusano: 'plaga', aracnido: 'plaga', robot: 'drones', lordvacio: 'drones', asalto: 'drones', mistico: 'drones', bestia: 'drones' };
 function squadOf(T) {
   if (!T) return null; if (T.squad) return T.squad;
   if (SQUAD_BY_NAME[T.name]) return SQUAD_BY_NAME[T.name];
@@ -668,7 +673,7 @@ const DEFAULT_TEAMS = () => [
   { name: 'Los Ruidosos', color: '#a33a6b', members: [{ name: 'Rey Jopo', cls: 'rockero' }, { name: 'Bigotón', cls: 'frontman' }, { name: 'Demonio', cls: 'maquillado' }, { name: 'Estrella', cls: 'maquillado' }, { name: 'Tambor', cls: 'baterista' }, { name: 'Riff', cls: 'rockero' }] },
   { name: 'La Orden', color: '#7b4fa0', members: [{ name: 'Ulrich', cls: 'caballero' }, { name: 'Hermann', cls: 'caballero' }, { name: 'Gottfried', cls: 'caballero' }, { name: 'Otto', cls: 'caballero' }, { name: 'Siegfried', cls: 'caballero' }, { name: 'Lothar', cls: 'caballero' }] },
   { name: 'Los Bichos', color: '#4f8a3c', members: [{ name: 'Gusi', cls: 'gusano' }, { name: 'Rulo', cls: 'gusano' }, { name: 'Ocho', cls: 'aracnido' }, { name: 'Patas', cls: 'aracnido' }, { name: 'Larva', cls: 'gusano' }, { name: 'Tarántula', cls: 'aracnido' }] },
-  { name: 'Argenteam', color: '#5fa8e0', members: [{ name: 'El Hincha', cls: 'hincha' }, { name: 'El Fisura', cls: 'fisura' }, { name: 'El Político', cls: 'politico' }, { name: 'El Asador', cls: 'asador' }, { name: 'La Barra', cls: 'hincha' }, { name: 'El Tío', cls: 'asador' }] }
+  { name: 'Argenteam', color: '#5fa8e0', members: [{ name: 'El Hincha', cls: 'hincha' }, { name: 'El Fisura', cls: 'fisura' }, { name: 'El Político', cls: 'politico' }, { name: 'El Asador', cls: 'asador' }, { name: 'El Tío', cls: 'tio' }, { name: 'El Chamullero', cls: 'chamullero' }] }
 ];
 // Campaña: 120 niveles en 12 capítulos. La dificultad sube nivel a nivel y los equipos crecen hasta 15.
 const CHAPTERS = [
@@ -771,6 +776,7 @@ function mergeSave(s) {
   }
   if (s.v === 3 || s.v === 4) { if (s.custom) save.custom = { ...save.custom, ...s.custom }; if (s.campTeam >= 0) save.campTeam = s.campTeam; if (s.campSuper === false) save.campSuper = false; }
   if (!save.teams.some(t => t.name === 'Argenteam')) save.teams.push(DEFAULT_TEAMS()[8]);
+  for (const t of save.teams) if (t.name === 'Argenteam' && t.members && t.members.some(m => m.name === 'La Barra' && m.cls === 'hincha') && t.members.some(m => m.name === 'El Tío' && m.cls === 'asador')) t.members = DEFAULT_TEAMS()[8].members;
   for (const t of save.teams) for (const m of t.members) if (!CLASSES[m.cls]) m.cls = 'robot';
 }
 try { mergeSave(JSON.parse(localStorage.getItem('crater-save') || 'null')); } catch (e) {}
@@ -1054,6 +1060,7 @@ const sfx = {
   heal: () => { for (let i = 0; i < 5; i++) tone(523 * Math.pow(1.26, i), 523 * Math.pow(1.26, i), .3, 'sine', .06, i * .09); },
   drums: () => { for (let i = 0; i < 12; i++) { noiseHit('bandpass', 1800, 900, .09, .3 + i * .02, i * .06, 1.2); tone(190, 160, .06, 'triangle', .12, i * .06); } inst('kick', 55, .8, .45, .72); inst('metal', 400, 1.6, .1, .72); },
   cymbal: () => { inst('metal', 410, 1.4, .09); inst('metal', 463, 1.1, .06, .02); },
+  bumbum: () => { for (const d of [0, .3, .6]) { inst('kick', 48, 1.1, .85, d); tone(82, 40, .45, 'sine', .35, d); noiseHit('lowpass', 380, 90, .3, .3, d); } inst('metal', 600, .35, .05, .15); inst('metal', 600, .35, .05, .45); },
   murga: () => { const S = [[0, 1], [.42, .8], [.62, 1.1]]; for (const [d, v] of S) { inst('kick', 58, .7, .55 * v, d); noiseHit('lowpass', 500, 120, .25, .25 * v, d); } inst('metal', 520, .5, .05, .42); inst('metal', 520, .7, .06, .62); },
   crash: () => { inst('metal', 390, .05, .05); inst('metal', 380, 2.4, .13, .06); inst('metal', 447, 2, .1, .07); noiseHit('highpass', 9000, 4000, 1.8, .2, .06); },
   sax: () => { const N = [293.7, 349.2, 392, 415.3, 392, 349.2]; N.forEach((f, i) => inst('sax', f, i === N.length - 1 ? .45 : .16, .14, i * .14)); },
@@ -1106,7 +1113,7 @@ const sfx = {
   drumFill: () => sfx.drums()
 };
 // sonido propio de cada arma al dispararla
-const WSND = { bombohin: 'murga', choriloco: 'pin', bombo: 'murga', platillos: 'crash', saxo: 'sax', banana: 'pin', bendita: 'pin', cohete: 'launch', misil: 'lockon', mortero: 'thoomp', dinamita: 'fuse', granada: 'pin', mega: 'pin', pegajosa: 'pin', incendiaria: 'pin', racimog: 'pin', barril: 'clunk', roca: 'heave', termobarica: 'launch', escopeta: 'pump', rayo: 'pew', lanzallamas: 'flameRoar', jetpack: 'jet', salto: 'boing', taladro: 'drill', pato: 'quack', lavarropas: 'spin', rata: 'squeak', abejas: 'buzz', gnomo: 'laugh', iman: 'hum', agujero: 'hum', vinilo: 'scratch', heli: 'rotor', bombardero: 'drone', napalm: 'drone', aereo: 'radio', artilleria: 'radio', balistico: 'radio', guitarra: 'chord', grito: 'roar', golpe: 'roar', gas: 'hiss', saltarina: 'clank', mina: 'clank', bate: 'swing', martillo: 'swing', hacha: 'swing', patada: 'whoosh', puno: 'whoosh', cuchillo: 'swing', espada: 'swing', baston: 'swing', escudo: 'metal', bumeran: 'whoosh', gancho: 'thwip', teleport: 'zapUp', viga: 'clank', muro: 'clank', relampago: 'thunder', tormenta: 'thunder', onda: 'zapUp', esfera: 'hum', rafaga: 'zapUp', rayoperf: 'pew', meditar: 'heal', flecha: 'arrow', lluvia: 'arrow', dobles: 'pistol', luzmuro: 'light', punoluz: 'light', tridente: 'swing', ola: 'wave', latigo: 'swing', risa: 'giggle', ramo: 'giggle', redoble: 'drums', platillo: 'cymbal', orbital: 'servo', enjambre: 'servo', repulsor: 'zapUp', carrera: 'whoosh', carga: 'metal', vision: 'zapUp', aliento: 'flameRoar', madriguera: 'drill' };
+const WSND = { bombohin: 'bumbum', choriloco: 'pin', bombo: 'bumbum', platillos: 'crash', saxo: 'sax', banana: 'pin', bendita: 'pin', cohete: 'launch', misil: 'lockon', mortero: 'thoomp', dinamita: 'fuse', granada: 'pin', mega: 'pin', pegajosa: 'pin', incendiaria: 'pin', racimog: 'pin', barril: 'clunk', roca: 'heave', termobarica: 'launch', escopeta: 'pump', rayo: 'pew', lanzallamas: 'flameRoar', jetpack: 'jet', salto: 'boing', taladro: 'drill', pato: 'quack', lavarropas: 'spin', rata: 'squeak', abejas: 'buzz', gnomo: 'laugh', iman: 'hum', agujero: 'hum', vinilo: 'scratch', heli: 'rotor', bombardero: 'drone', napalm: 'drone', aereo: 'radio', artilleria: 'radio', balistico: 'radio', guitarra: 'chord', grito: 'roar', golpe: 'roar', gas: 'hiss', saltarina: 'clank', mina: 'clank', bate: 'swing', martillo: 'swing', hacha: 'swing', patada: 'whoosh', puno: 'whoosh', cuchillo: 'swing', espada: 'swing', baston: 'swing', escudo: 'metal', bumeran: 'whoosh', gancho: 'thwip', teleport: 'zapUp', viga: 'clank', muro: 'clank', relampago: 'thunder', tormenta: 'thunder', onda: 'zapUp', esfera: 'hum', rafaga: 'zapUp', rayoperf: 'pew', meditar: 'heal', flecha: 'arrow', lluvia: 'arrow', dobles: 'pistol', luzmuro: 'light', punoluz: 'light', tridente: 'swing', ola: 'wave', latigo: 'swing', risa: 'giggle', ramo: 'giggle', redoble: 'drums', platillo: 'cymbal', orbital: 'servo', enjambre: 'servo', repulsor: 'zapUp', carrera: 'whoosh', carga: 'metal', vision: 'zapUp', aliento: 'flameRoar', madriguera: 'drill' };
 // golpe al conectar con cada arma de contacto
 const MHIT = { bate: 'tonk', martillo: 'clang', puno: 'punch', patada: 'thump', cuchillo: 'slash', hacha: 'chop', motosierra: 'sawcut', espada: 'ring', plasma: 'ring', espadon: 'clang', escudazo: 'clang', bajohacha: 'chop', lazo: 'crack', patarana: 'thump', punoki: 'punch', baston: 'tonk', tridente: 'ring', latigo: 'crack', punoluz: 'punchLight' };
 // firma sonora de cada clase al usar un poder (evoca su estilo, sin voces reconocibles ni palabras)
@@ -1440,6 +1447,7 @@ function statTurn() {
   let k = 0; g.units.forEach((v, i) => { if (g.aliveAt[i] && !v.alive) { const s = stOf(a); if (v.team === a.team) s.sk++; else { s.k++; k++; } } });
   const sc = (g.tdmg || 0) + k * 40; g.lastTurn = { n: g.turn, score: sc, name: a.name, team: a.team, d: g.tdmg || 0, k };
   if (sc > 0 && (!g.bestPlay || sc > g.bestPlay.score)) g.bestPlay = { ...g.lastTurn };
+  if (g.shot && !sc && a.alive) decir(a, 'pifia', .6); g.shot = 0;
   g.tdmg = 0;
 }
 function nextTurn() {
@@ -1453,7 +1461,7 @@ function nextTurn() {
   for (let k = 1; k <= us.length; k++) { const i = (T.cur + k) % us.length; if (us[i].alive) { T.cur = i; g.cur = us[i]; break; } }
   for (const u of g.units) { u.jet = 0; u.tgt = null; u.rope = null; u.ropeFree = 0; }
   if (g.cur.st === 'down') { g.cur.st = 'getup'; g.cur.stT = .4; g.cur.slide = 0; g.cur.slope = 0; }
-  g.cur.idleA = null;
+  g.cur.idleA = null; { const cu = g.cur; setTimeout(() => { if (g && g.cur === cu && g.phase === 'aim') decir(cu, 'turno', .35); }, 1400); }
   g.turn++; T.turns = (T.turns || 0) + 1; if (g.cur.pcd > 0) g.cur.pcd--;
   for (const v of g.units) if (v.alive && v.team === g.ti && v.poison > 0) { const dd = Math.min(5, v.hp - 1); v.poison--; if (dd > 0) { v.hp -= dd; g.texts.push({ u: v, n: dd, x: v.x, y: v.y - 46, t: '-' + dd + ' veneno', c: '#9fd04a', life: 1.8 }); } }
   { const r = g.rng(), sg = r < .5 ? -1 : 1, m = (r < .5 ? r * 2 : r * 2 - 1); g.wind = Math.round(sg * (.3 + .7 * m) * (g.cfg.wind || 0) * 1.3 * 10) / 10; } // casi nunca calma: el viento pesa
@@ -1644,6 +1652,7 @@ function fire() {
   const u = g.cur, T = g.teams[u.team], k = T.sel, w = WEAPONS[k];
   const dep0 = g.depo; if (u.rope && canDepo(k)) { g.depo = true; T.lastDepo = k; } // colgado, Fuego lo deja caer
   try { fireCore(); } finally { g.depo = dep0; }
+  if (g.phase !== 'aim' && ['proj', 'scan', 'beam', 'air', 'plane', 'sky', 'volley', 'saw', 'melee'].includes(w.type)) g.shot = 1;
   if (g.phase === 'fly' && g.mode !== 'demo' && !T.ai && u.alive && !(k === 'llama' || w.act2)) { g.phase = 'retreat'; g.retreat = ESC_T; g.retreated = true; }
 }
 function fireCore() {
@@ -1743,6 +1752,7 @@ function fireCore() {
     case 'squad': consume(); g.phase = 'fly'; squadPower(u, k, w, dm); break;
     case 'bondi': consume(); g.phase = 'fly'; startBondi(u, w, dm); break;
     case 'speech': consume(); g.phase = 'fly'; startSpeech(u, w, dm); break;
+    case 'shout': consume(); g.phase = 'fly'; startShout(u, k, w, dm); break;
     case 'swap': {
       const us = g.units.filter(v => v.team === u.team), alive = us.filter(v => v.alive && v !== u && v.bye == null);
       if (!alive.length) { banner('No hay otro guerrero', '#e8552a'); return; }
@@ -1999,12 +2009,13 @@ function hurt(u, dmg) {
   dmg = Math.round(dmg * (M(u).armor || 1));
   if (dmg <= 0) return;
   u.hp = Math.max(0, u.hp - dmg); u.hitT = .35; grunt(u, dmg); statHit(u, dmg);
+  if (u.hp > 0) { if (u.hp < 20 && u.hp + dmg >= 20) decir(u, 'bolsa', .8); else if (dmg >= 6) decir(u, 'golpe', .55); } else if (g.cur && g.cur.alive && g.cur.team !== u.team) setTimeout(() => decir(g.cur, 'mata', .7), 400);
   if (!u.air && u.st !== 'down' && u.st !== 'getup') { u.st = 'flinch'; u.stT = .45; }
   const last = g.texts.find(t => t.u === u && t.life > 1.2);
   if (last) { last.n += dmg; last.t = '-' + last.n; last.life = 1.6; }
   else g.texts.push({ u, n: dmg, x: u.x, y: u.y - 40, t: '-' + dmg, c: g.teams[u.team].color, life: 1.6 });
 }
-function knock(u, vx, vy) { const k = M(u).knock || 1; u.vx += vx * k; u.vy += vy * k; u.air = true; u.pushT = g.time; if (Math.hypot(vx, vy) * k > 330) { u.knocked = true; if (!u.spin) u.spin = (Math.sign(vx) || 1) * (3 + Math.random() * 4); } u.idleA = null; }
+function knock(u, vx, vy) { const k = M(u).knock || 1; u.vx += vx * k; u.vy += vy * k; u.air = true; u.pushT = g.time; if (Math.hypot(vx, vy) * k > 330) { if (!u.knocked) { u.sayT = 0; decir(u, 'vuela', .9); } u.knocked = true; if (!u.spin) u.spin = (Math.sign(vx) || 1) * (3 + Math.random() * 4); } u.idleA = null; }
 function carveCrater(x, y, r) {
   carve(x, y, r);
   if (r > 30) { const n = 3 + (r / 30 | 0); for (let i = 0; i < n; i++) { const a = g.rng() * 6.283, rr = r * (.25 + g.rng() * .2); carve(x + Math.cos(a) * r * .78, y + Math.sin(a) * r * .7, rr); } }
@@ -2293,14 +2304,17 @@ function drawBondi(v) {
   for (const wx of [-44, 44]) { ctx.fillStyle = '#1a1a1a'; E(ctx, wx, -8, 11, 11); ctx.fillStyle = '#8d929c'; E(ctx, wx, -8, 5, 5); ctx.strokeStyle = '#555'; ctx.lineWidth = 1.2; ctx.beginPath(); const a = g.time * (v.st === 'drive' ? 14 : 0); ctx.moveTo(wx + Math.cos(a) * 5, -8 + Math.sin(a) * 5); ctx.lineTo(wx - Math.cos(a) * 5, -8 - Math.sin(a) * 5); ctx.stroke(); }
   ctx.restore();
 }
+function drawStage(v) {
+  const own = g.units[v.owner]; if (!own) return;
+  // escenario con micrófono: el político se sube y habla desde ahí
+  { const up = Math.max(0, v.y0 - own.y), sx = own.x, sy = v.y0; ctx.save(); ctx.translate(sx, sy);
+    if (up > 1) { ctx.fillStyle = '#5a3a20'; ctx.fillRect(-46, -up, 92, up); ctx.fillStyle = '#7a5230'; ctx.fillRect(-48, -up - 4, 96, 5); ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 1; for (let x = -40; x < 46; x += 12) { ctx.beginPath(); ctx.moveTo(x, -up + 1); ctx.lineTo(x, 0); ctx.stroke(); }
+      const T0 = g.teams[v.team]; ctx.fillStyle = T0.color; ctx.globalAlpha = .9; ctx.fillRect(-40, -up + 6, 80, Math.min(16, up - 8)); ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.font = '800 11px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; if (up > 18) ctx.fillText('¡VOTAME!', 0, -up + 14); }
+    ctx.restore();
+    const mx = own.x + own.face * 13, my = own.y; ctx.strokeStyle = '#2b2d33'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(mx - own.face * 3, my); ctx.lineTo(mx + own.face * 3, my); ctx.moveTo(mx, my); ctx.lineTo(mx, my - 36); ctx.lineTo(mx - own.face * 4, my - 42); ctx.stroke(); ctx.fillStyle = '#2b2d33'; E(ctx, mx - own.face * 5, my - 43.5, 2.6, 2); ctx.fillStyle = '#777'; E(ctx, mx - own.face * 5.6, my - 44, 1.2, .9); }
+}
 function drawBiri(v) {
   const own = g.units[v.owner]; if (!own) return;
-  // atril con micrófono
-  ctx.save(); ctx.translate(own.x + own.face * 16, own.y); ctx.scale(own.face, 1);
-  ctx.fillStyle = '#6b4a2a'; ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.lineTo(6, -26); ctx.lineTo(-6, -26); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#8a6440'; ctx.fillRect(-9, -29, 18, 4); ctx.fillStyle = '#c9a43a'; E(ctx, 0, -14, 3.5, 3.5);
-  ctx.strokeStyle = '#2b2d33'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-2, -29); ctx.quadraticCurveTo(-6, -40, -10, -44); ctx.stroke(); ctx.fillStyle = '#2b2d33'; E(ctx, -10, -45, 2.2, 2.2);
-  ctx.restore();
   // palabras que vuelan
   ctx.save(); ctx.font = '700 13px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const w of v.words) { const q = Math.min(1, w.t / 1.2), e = 1 - (1 - q) * (1 - q), x = w.x + (w.tx - w.x) * e, y = w.y + (w.ty - w.y) * e - Math.sin(q * Math.PI) * 50, a = w.t > 1.3 ? Math.max(0, 1 - (w.t - 1.3) / .3) : 1, tw = ctx.measureText(w.s).width + 12;
@@ -2355,9 +2369,68 @@ function nucaCheck() {
 function drawSays() {
   if (!g.says || !g.says.length) return; g.says = g.says.filter(q => q.until > g.time);
   ctx.save(); ctx.font = '700 13px "Barlow Condensed", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (const q of g.says) { const u = g.units[q.u]; if (!u || !u.alive) continue; const x = u.x, y = u.y - 92, w = ctx.measureText(q.s).width + 14, a = Math.min(1, (q.until - g.time) / .3);
+  for (const q of g.says) { const u = g.units[q.u]; if (!u || !u.alive) continue; ctx.font = q.big ? '800 17px "Barlow Condensed", sans-serif' : '700 13px "Barlow Condensed", sans-serif'; const x = u.x, y = u.y - (q.big ? 100 : 92), w = ctx.measureText(q.s).width + 14, a = Math.min(1, (q.until - g.time) / .3);
     ctx.globalAlpha = a; ctx.fillStyle = '#fffdf6'; ctx.strokeStyle = g.teams[u.team].color; ctx.lineWidth = 2; RR(ctx, x - w / 2, y - 11, w, 22, 10); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 5, y + 10); ctx.lineTo(x, y + 18); ctx.lineTo(x + 5, y + 10); ctx.fill(); ctx.fillStyle = '#1b1612'; ctx.fillText(q.s, x, y + 1); }
   ctx.restore();
+}
+// gritos del Argenteam: la escritura, la pala y el chamullo
+function startShout(u, k, w, dm) {
+  g.veh.push({ type: 'squad', kind: 'shout', wk: k, t: 0, team: u.team, owner: g.units.indexOf(u), d: Math.round((w.d || 0) * dm), done: 0, fly: [], fx: u.x, fy: u.y - 90, dur: 3, hit: new Set(), acts: [] });
+  g.says = (g.says || []).filter(q => q.u !== g.units.indexOf(u)); g.says.push({ u: g.units.indexOf(u), s: w.say, until: g.time + 2.4, big: 1 });
+  banner(w.n, g.teams[u.team].color); sfx.roar ? sfx.roar() : blah(3); blah(1); blah(4);
+}
+function updShout(v, dt) {
+  const own = g.units[v.owner]; if (!own || !own.alive) { v.dead = true; return; }
+  const foes = g.units.filter(f => f.alive && f.team !== v.team);
+  v.fx = own.x; v.fy = own.y - 100;
+  if (v.t > .9 && !v.done) { v.done = 1; let gain = 0;
+    for (const f of foes) {
+      let d = 0;
+      if (v.wk === 'escritura') d = Math.max(1, Math.round(f.hp * .15));
+      else if (v.wk === 'pala') { if (f.hp < f.max / 2) d = v.d; }
+      else if (v.wk === 'chamullo') d = Math.max(1, Math.round(f.hp * .1));
+      if (!d) continue; d = Math.min(d, f.hp);
+      f.hp -= d; f.hitT = .35; if (!f.air) { f.st = 'flinch'; f.stT = .5; }
+      g.texts.push({ u: f, n: d, x: f.x, y: f.y - 40, t: '-' + d, c: g.teams[f.team].color, life: 1.8 });
+      if (f.hp <= 0) { f.hp = 0; hurt(f, 1); }
+      gain += d; v.fly.push({ x0: own.x, y0: own.y - 50, x1: f.x, y1: f.y - 40, t: 0, back: v.wk === 'chamullo' });
+    }
+    if (v.wk === 'chamullo' && gain) { const add = Math.min(gain, Math.max(0, own.max + 30 - own.hp)); own.hp += add; g.texts.push({ x: own.x, y: own.y - 60, t: '+' + add, c: '#9fe08a', life: 2.2 }); }
+    if (!v.fly.length) g.texts.push({ x: own.x, y: own.y - 60, t: v.wk === 'pala' ? 'nadie para la pala' : 'nadie lo escuchó', c: '#cfd8ff', life: 2 });
+    (v.wk === 'pala' ? sfx.clang : sfx.pickup)();
+  }
+  for (const f of v.fly) f.t += dt;
+  if (v.t > v.dur) v.dead = true;
+}
+function drawShout(v) {
+  const own = g.units[v.owner]; if (!own) return;
+  if (v.wk === 'escritura' && v.t < 1.4) { const q = Math.min(1, v.t / .4); ctx.save(); ctx.translate(own.x + own.face * 14, own.y - 58 - q * 16); ctx.rotate(Math.sin(g.time * 6) * .08); ctx.scale(q, q); ctx.fillStyle = '#efe6cf'; ctx.fillRect(-12, -15, 24, 30); ctx.strokeStyle = '#8d877d'; ctx.lineWidth = .8; for (let y = -9; y < 10; y += 4) { ctx.beginPath(); ctx.moveTo(-8, y); ctx.lineTo(8, y); ctx.stroke(); } ctx.fillStyle = '#c8402f'; ctx.beginPath(); ctx.arc(6, 10, 3, 0, 7); ctx.fill(); ctx.fillStyle = '#5a4a30'; ctx.font = '700 5px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('ESCRITURA', 0, -11); ctx.restore(); }
+  for (const f of v.fly) {
+    const q = Math.min(1, f.t / .8), a = f.t > 1.4 ? Math.max(0, 1 - (f.t - 1.4) / .4) : 1;
+    let x, y; if (f.back) { x = f.x1 + (f.x0 - f.x1) * q; y = f.y1 + (f.y0 - f.y1) * q - Math.sin(q * Math.PI) * 60; } else { x = f.x0 + (f.x1 - f.x0) * q; y = f.y0 + (f.y1 - f.y0) * q - Math.sin(q * Math.PI) * 60; }
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y);
+    if (v.wk === 'escritura') { ctx.rotate(f.t * 8); ctx.fillStyle = '#efe6cf'; ctx.fillRect(-5, -7, 10, 14); ctx.fillStyle = '#c8402f'; ctx.fillRect(1, 4, 3, 2); }
+    else if (v.wk === 'pala') { const sw = f.t < .8 ? -1.2 : -1.2 + Math.min(1, (f.t - .8) / .15) * 2.2; ctx.translate(0, -30); ctx.rotate(sw); ctx.fillStyle = '#8a6440'; ctx.fillRect(-2, -1.5, 30, 3); ctx.fillStyle = '#9aa0aa'; ctx.beginPath(); ctx.moveTo(26, -7); ctx.lineTo(40, -5); ctx.lineTo(41, 5); ctx.lineTo(26, 7); ctx.closePath(); ctx.fill(); }
+    else { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#b8892a'; ctx.font = '700 7px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', 0, .5); }
+    ctx.restore();
+  }
+}
+// frases bien de acá: cada guerrero comenta lo que le pasa (con pausa para no tapar todo)
+const FRASES = {
+  vuela: ['¡Aaayyy, la puta madre…!', '¡Me fui a la mierda!', '¡Nooo, mamááá!', '¡Agarrame que me voy!'],
+  golpe: ['¡Daaaleee, botón!', '¡¿Qué hacés, salame?!', '¡Eh, pará la mano!', '¡Pero la reput…!', '¡Ma sí, andá!'],
+  sube: ['Ahhh, me hice mierda…', 'Uff, qué palo…', 'Estoy hecho bolsa…', 'Nada, nada, estoy joya…'],
+  turno: ['¡Vamos, carajo!', 'Ahora van a ver…', 'Tranqui, que la tengo', '¡Aguante!', 'Dejá, dejá, yo me encargo', 'A ver, a ver…'],
+  mata: ['¡Chau, picho!', '¡Tomá, mamita!', '¡Andá a cantarle a Gardel!', '¡Llorá, pibe!', '¡Ni en pedo zafabas!'],
+  pifia: ['La tiré a la tribuna…', 'Uh, la pifié', 'Ni cerca, papá', '¿Quién movió el viento?', 'Fue el viento, eh'],
+  bolsa: ['Estoy con lo justo…', 'Me queda un hilito…', '¡Llamen a un médico!'],
+  agua: ['¡Glu glu… me ahogo!', '¡No sé nadar, loco!']
+};
+function decir(u, tipo, prob = 1) {
+  if (!u || !u.alive || !g || g.mode === 'demo' || REC.play || NET.role === 'guest') return;
+  if (Math.random() > prob || (u.sayT && g.time - u.sayT < 2.6)) return;
+  const L = FRASES[tipo]; if (!L) return; const i = g.units.indexOf(u); u.sayT = g.time;
+  g.says = (g.says || []).filter(q => q.u !== i && q.until > g.time); g.says.push({ u: i, s: L[(Math.random() * L.length) | 0], until: g.time + 2.3 });
 }
 function startBondi(u, w, dm) {
   const foes = g.units.filter(v => v.alive && v.team !== u.team);
@@ -2369,7 +2442,8 @@ function startBondi(u, w, dm) {
 // Biribiri: un discurso eterno que le saca energía a todos los rivales
 const BIRI = ['bla bla bla', 'BIRI BIRI', '¡prometo!', 'el año que viene…', 'la culpa es del otro', 'votame', 'bla bla', '¡la patria!', 'en mi gestión…', 'biri biri biri'];
 function startSpeech(u, w, dm) {
-  g.veh.push({ type: 'squad', kind: 'biri', t: 0, team: u.team, owner: g.units.indexOf(u), d: Math.round(w.d * dm), words: [], wt: 0, done: 0, fx: u.x, fy: u.y - 90, dur: 4.4, hit: new Set(), acts: [] });
+  u.stage = 1; u.y0 = u.y; u.vx = u.vy = 0;
+  g.veh.push({ type: 'squad', kind: 'biri', t: 0, team: u.team, owner: g.units.indexOf(u), y0: u.y, d: Math.round(w.d * dm), words: [], wt: 0, done: 0, fx: u.x, fy: u.y - 90, dur: 4.6, hit: new Set(), acts: [] });
   banner(w.n, g.teams[u.team].color, '¡Atención, que habla el doctor!');
 }
 function blah(i) { const f = 180 + (i * 37) % 90; tone(f, f * 1.15, .09, 'sawtooth', .05); tone(f * 1.2, f * .9, .08, 'square', .03, .1); }
@@ -2398,6 +2472,7 @@ function updSquad(v, dt) {
     v.fx = clamp(v.x, 0, W); v.fy = v.y - 90;
     return;
   }
+  if (k === 'shout') { updShout(v, dt); return; }
   if (k === 'ezeiza') {
     v.px += v.dir * 820 * dt; v.fx = clamp(v.px, 0, W); v.fy = v.py + 140;
     for (const a of v.pax) {
@@ -2422,15 +2497,17 @@ function updSquad(v, dt) {
     return;
   }
   if (k === 'biri') {
-    const own = g.units[v.owner]; if (!own || !own.alive) { v.dead = true; return; }
+    const own = g.units[v.owner]; if (!own || !own.alive) { v.dead = true; if (own) own.stage = 0; return; }
+    // se sube al escenario y baja al terminar
+    const up = v.t < .5 ? v.t / .5 : v.t > v.dur - .5 ? Math.max(0, (v.dur - v.t) / .5) : 1; own.y = v.y0 - 34 * up; own.air = false; own.vx = own.vy = 0; if (v.t > v.dur - .05) { own.y = v.y0; own.stage = 0; }
     v.fx = own.x + own.face * 120; v.fy = own.y - 110;
     const foes = g.units.filter(f => f.alive && f.team !== v.team);
     v.wt -= dt;
-    if (v.t < 3.2 && v.wt <= 0) { v.wt = .22; const f = foes.length ? foes[(Math.random() * foes.length) | 0] : null; v.words.push({ s: BIRI[(Math.random() * BIRI.length) | 0], x: own.x + own.face * 12, y: own.y - 52, tx: f ? f.x : own.x + own.face * 300, ty: f ? f.y - 70 : own.y - 160, t: 0 }); blah(v.words.length); }
+    if (v.t > .6 && v.t < 3.4 && v.wt <= 0) { v.wt = .22; const f = foes.length ? foes[(Math.random() * foes.length) | 0] : null; v.words.push({ s: BIRI[(Math.random() * BIRI.length) | 0], x: own.x + own.face * 22, y: own.y - 50, tx: f ? f.x : own.x + own.face * 300, ty: f ? f.y - 70 : own.y - 160, t: 0 }); blah(v.words.length); }
     for (const w of v.words) w.t += dt;
     v.words = v.words.filter(w => w.t < 1.6);
-    if (v.t > 3.3 && !v.done) { v.done = 1; for (const f of foes) { hurt(f, v.d); f.st = 'flinch'; f.stT = .8; g.texts.push({ x: f.x, y: f.y - 72, t: 'zZz', c: '#cfd8ff', life: 2 }); } sfx.miss(); }
-    if (v.t > v.dur) v.dead = true;
+    if (v.t > 3.5 && !v.done) { v.done = 1; for (const f of foes) { hurt(f, v.d); f.st = 'flinch'; f.stT = .8; g.texts.push({ x: f.x, y: f.y - 72, t: 'zZz', c: '#cfd8ff', life: 2 }); } sfx.miss(); }
+    if (v.t > v.dur) { v.dead = true; own.stage = 0; own.y = v.y0; }
     return;
   }
   if (k === 'muchachos' || k === 'pogo') {
@@ -2534,6 +2611,7 @@ function drawSquad(v) {
   const k = v.kind;
   if (k === 'bondi') { drawBondi(v); return; }
   if (k === 'biri') { drawBiri(v); return; }
+  if (k === 'shout') { drawShout(v); return; }
   if (k === 'ezeiza') {
     ctx.save(); ctx.translate(v.px, v.py); ctx.scale(v.dir, 1);
     ctx.fillStyle = '#f4f5f7'; ctx.beginPath(); ctx.moveTo(-90, -6); ctx.quadraticCurveTo(-90, -16, -70, -16); ctx.lineTo(70, -16); ctx.quadraticCurveTo(100, -14, 104, 0); ctx.quadraticCurveTo(100, 12, 70, 12); ctx.lineTo(-70, 12); ctx.quadraticCurveTo(-90, 10, -90, -6); ctx.fill();
@@ -2809,7 +2887,7 @@ function animUnit(u, dt) {
     const dir = Math.sign(u.slide); u.sacc = (u.sacc || 0) + Math.abs(u.slide) * dt;
     while (u.sacc >= 1) { u.sacc--; if (!walkStep(u, dir, 3)) { if (u.air) { u.vx = u.slide; u.knocked = true; break; } u.slide *= -.25; u.sacc = 0; if (Math.abs(u.slide) > 40) sfx.thud(); break; } }
     if (Math.abs(u.slide) > 35 && Math.random() < .6) P(u.x - dir * 6, u.y - 1, -dir * (20 + Math.random() * 40), -8 - Math.random() * 14, .5, 3, '#5d4c3c', 'dust', 0, 6);
-    if ((Math.abs(u.slide) < 12 && Math.abs(u.slope) < .45 && u.downT > .7) || u.downT > 4) { u.st = 'getup'; u.stT = .55; u.slide = 0; u.slope = 0; }
+    if ((Math.abs(u.slide) < 12 && Math.abs(u.slope) < .45 && u.downT > .7) || u.downT > 4) { u.st = 'getup'; u.stT = .55; u.slide = 0; u.slope = 0; u.sayT = 0; decir(u, 'sube', .85); }
     return;
   }
   if (u.st) { u.stT -= dt; if (u.stT <= 0) u.st = null; return; }
@@ -2861,6 +2939,7 @@ function ropeRelease(u) { if (!u.rope) return; u.rope = null; u.air = true; u.no
 function updUnit(u, dt) {
   if (!u.alive) return;
   if (u.ez) { if (!g.veh.some(v => v.kind === 'ezeiza')) { u.ez = 0; u.hideEz = 0; } else return; }
+  if (u.stage) { if (!g.veh.some(v => v.kind === 'biri')) u.stage = 0; else { animUnit(u, dt); return; } }
   if (u.rope) { if (ropeStep(u, dt)) { animUnit(u, dt); return; } u.air = true; }
   if (u.jet > 0 && u === g.cur && (g.phase === 'aim' || g.phase === 'retreat') && !g.teams[u.team].ai) {
     const up = hold.j || keys.ArrowUp || keys.Enter, lr = (hold.r || keys.ArrowRight ? 1 : 0) - (hold.l || keys.ArrowLeft ? 1 : 0);
@@ -3366,11 +3445,13 @@ function drawBody(c, cls, col, s, t, ph, withArm, pose = 'idle', fr = 0) {
   if (metal) { c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = .5; c.beginPath(); c.moveTo(-4.5, -27); c.lineTo(4.8, -27); c.moveTo(-4, -23); c.lineTo(4.2, -23); c.stroke(); }
   c.restore();
   if (A.emb === 'tie') { c.save(); c.clip(T); c.fillStyle = '#f4f2ec'; c.beginPath(); c.moveTo(-.5, -37); c.lineTo(6.5 * bw, -37); c.lineTo(6.5 * bw, -26); c.closePath(); c.fill(); c.fillStyle = '#b8222a'; c.beginPath(); c.moveTo(3.4 * bw, -36.4); c.lineTo(5 * bw, -36.4); c.lineTo(6.2 * bw, -25); c.lineTo(5.2 * bw, -23); c.lineTo(4 * bw, -25.4); c.closePath(); c.fill(); c.restore(); }
+  if (A.emb === 'polo') { c.save(); c.clip(T); c.fillStyle = shadeHex(suit, .8); c.beginPath(); c.moveTo(-1, -37); c.lineTo(4.5 * bw, -37); c.lineTo(3 * bw, -32.5); c.closePath(); c.fill(); c.fillStyle = '#f4f2ec'; c.fillRect(2.2 * bw, -36.5, .7, 4); c.restore(); }
+  if (A.emb === 'chain') { c.save(); c.clip(T); c.fillStyle = '#e9d9c0'; c.beginPath(); c.moveTo(0, -37); c.lineTo(6 * bw, -37); c.lineTo(4.6 * bw, -29); c.closePath(); c.fill(); c.strokeStyle = '#e0b43a'; c.lineWidth = .8; c.beginPath(); c.moveTo(.8, -36.5); c.quadraticCurveTo(3.2 * bw, -31, 5.4 * bw, -36.5); c.stroke(); c.fillStyle = '#e0b43a'; c.beginPath(); c.arc(3.4 * bw, -32.4, .9, 0, 7); c.fill(); c.restore(); }
   if (A.stripes) { c.save(); c.clip(T); c.fillStyle = A.stripes; for (const x of [-4.2, -.8, 2.6]) c.fillRect(x * bw, -37, 1.7 * bw, 19); c.restore(); }
   if (A.trim) { c.fillStyle = A.trim === 'team' ? col : A.trim; c.save(); c.clip(T); c.fillRect(-6, -22.2, 12, 1.3); c.globalAlpha = .9; c.fillRect(.3, -35.5, 1.5, 13); c.restore(); }
   if (A.belt) { const p = new Path2D(); p.rect(-4 * bw, -21.4, 8.1 * bw, 2.3); volFill(c, p, A.belt, -4 * bw, 0, 4 * bw, 0, true); c.fillStyle = 'rgba(255,240,200,.6)'; c.fillRect(1.5, -21.2, 1.8, 1.9); }
   // emblema en el pecho
-  if (A.emb !== 'tie') { c.save(); c.translate(1.6, -28.8); c.scale(.85, .85); emblem(c, A.emb, A.embC || col, bw); c.restore(); }
+  if (A.emb !== 'tie' && A.emb !== 'polo' && A.emb !== 'chain') { c.save(); c.translate(1.6, -28.8); c.scale(.85, .85); emblem(c, A.emb, A.embC || col, bw); c.restore(); }
   // cuello y cabeza
   const nk = new Path2D(); nk.rect(-1.4, -38.6, 3.2, 3.4); volFill(c, nk, A.head === 'paint' ? '#e9e4dd' : metal ? suit : skin, -1.4, 0, 1.8, 0, metal);
   c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(-1.4, -38.6, 3.2, 1);
@@ -3501,6 +3582,8 @@ function drawHead(c, A, col, skin, s, t) {
     case 'helmet': { const p = P(); p.moveTo(-4.6, -42); p.quadraticCurveTo(-4.8, -48, .3, -48); p.quadraticCurveTo(4.6, -48, 4.6, -43.8); p.lineTo(1.2, -44.6); p.lineTo(-1.6, -43.4); p.lineTo(-2.6, -41); p.closePath(); volFill(c, p, '#2d4f7c', -4.6, 0, 4.6, 0, true); c.fillStyle = '#f0f0f0'; c.fillRect(-.6, -47.6, 1.2, 2.6); c.strokeStyle = '#2d4f7c'; c.lineWidth = .6; c.beginPath(); c.moveTo(-2.6, -41); c.quadraticCurveTo(0, -37.2, 3.2, -38.2); c.stroke(); break; }
     case 'armor': { volFill(c, H, col, -4.6, -44, 4.9, -40, true); const fp = P(); fp.moveTo(.8, -45.6); fp.lineTo(4.4, -45); fp.lineTo(4.9, -40.9); fp.lineTo(3.2, -38.2); fp.lineTo(.8, -38.8); fp.closePath(); volFill(c, fp, '#c9a43a', .8, -46, 4.9, -38, true); c.fillStyle = '#d8f6ff'; c.shadowColor = '#8fdcff'; c.shadowBlur = 4; c.beginPath(); c.moveTo(2, -43.3); c.lineTo(4.4, -43.1); c.lineTo(4.2, -42.5); c.lineTo(2.2, -42.7); c.fill(); c.shadowBlur = 0; c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(2.6, -39.8, 1.8, .35); break; }
     case 'winged': { const p = P(); p.moveTo(-4.6, -42.4); p.quadraticCurveTo(-4.8, -47.8, .2, -47.8); p.quadraticCurveTo(4.4, -47.8, 4.4, -44.6); p.lineTo(-2.8, -43.8); p.closePath(); volFill(c, p, '#a6acb6', -4.6, 0, 4.4, 0, true); const w = P(); w.moveTo(-3.2, -46); w.quadraticCurveTo(-7.4, -50, -9.4, -50.4); w.quadraticCurveTo(-7.2, -47.4, -4.2, -44); w.closePath(); volFill(c, w, '#dfe2e8', -9.4, 0, -3, 0, true); const b = P(); b.moveTo(.6, -39.4); b.quadraticCurveTo(2.6, -36.6, 4.2, -38.2); b.lineTo(4.4, -40.2); b.quadraticCurveTo(2.4, -39.4, .6, -39.4); volFill(c, b, A.hair || '#c89c50', .6, -40, 4.4, -37, false); break; }
+    case 'tio': { const p = P(); p.moveTo(-4.4, -40.6); p.quadraticCurveTo(-5, -45.4, -3.4, -46.4); p.lineTo(-2.4, -44.4); p.quadraticCurveTo(-2.8, -42.4, -2.2, -40.6); p.closePath(); hairVol(p, hair); c.fillStyle = 'rgba(255,240,220,.3)'; E(c, .6, -46.3, 2.6, .9); c.strokeStyle = '#2a2a2a'; c.lineWidth = .45; c.beginPath(); c.arc(3, -43.1, 1.25, 0, 7); c.stroke(); c.beginPath(); c.moveTo(1.7, -43.2); c.lineTo(-1, -42.8); c.stroke(); const m = P(); m.moveTo(2, -40.5); m.quadraticCurveTo(3.4, -41.2, 4.7, -40.4); m.quadraticCurveTo(3.6, -39.7, 2, -40.5); volFill(c, m, '#9a9a9a', 2, -41.2, 4.7, -39.7, false); break; }
+    case 'chamu': { const p = P(); p.moveTo(-4.4, -40.4); p.quadraticCurveTo(-5.2, -47.6, .6, -47.8); p.quadraticCurveTo(4.4, -47.8, 4.4, -45.6); p.quadraticCurveTo(1, -46.4, -1.8, -45); p.quadraticCurveTo(-2.8, -43, -2.4, -40.4); p.closePath(); hairVol(p, hair); c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = .5; c.beginPath(); c.moveTo(-3.4, -46.4); c.quadraticCurveTo(.6, -48, 3.8, -46.2); c.stroke(); c.fillStyle = '#111'; c.beginPath(); c.moveTo(1.2, -44.2); c.lineTo(4.6, -44); c.lineTo(4.4, -42.5); c.lineTo(1.6, -42.6); c.closePath(); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(2, -43.9, 1, .4); c.strokeStyle = '#1a1410'; c.lineWidth = .5; c.beginPath(); c.moveTo(2.4, -40.4); c.lineTo(4.4, -40.4); c.stroke(); c.strokeStyle = 'rgba(70,20,20,.8)'; c.lineWidth = .45; c.beginPath(); c.moveTo(2.6, -39.5); c.quadraticCurveTo(3.6, -38.9, 4.2, -39.7); c.stroke(); break; }
     case 'hincha': { const p = P(); p.moveTo(-4.3, -41.4); p.quadraticCurveTo(-4.8, -47.4, .4, -47.5); p.quadraticCurveTo(4.4, -47.4, 4.3, -44.8); p.quadraticCurveTo(1, -45.8, -2, -44.6); p.lineTo(-2.2, -41); p.closePath(); hairVol(p, hair); c.fillStyle = hair; for (const [x, y] of [[-3.8, -46], [-1.6, -47.6], [.8, -47.9], [3, -47.2], [-4.6, -43.6]]) { c.beginPath(); c.arc(x, y, 1.15, 0, 7); c.fill(); }
       c.fillStyle = '#7fb5e0'; c.fillRect(1.2, -42.4, 1, 2.4); c.fillStyle = '#fff'; c.fillRect(2.2, -42.4, .9, 2.4); c.fillStyle = '#7fb5e0'; c.fillRect(3.1, -42.4, .9, 2.4); c.fillStyle = 'rgba(60,20,20,.75)'; c.beginPath(); c.ellipse(3.3, -39.4, .9, .6, 0, 0, 7); c.fill(); break; }
     case 'gorra': { const cp = P(); cp.moveTo(-4.4, -42.6); cp.quadraticCurveTo(-4.6, -48.2, .2, -48.2); cp.quadraticCurveTo(4.4, -48.1, 4.3, -44.2); cp.lineTo(-4.4, -43.6); cp.closePath(); volFill(c, cp, '#e33b2e', -4.5, -48, 4.4, -43, false); const br = P(); br.moveTo(-3.8, -44.4); br.lineTo(-8.6, -44); br.quadraticCurveTo(-8.8, -43, -7.6, -42.8); br.lineTo(-3.6, -43.2); br.closePath(); volFill(c, br, '#a52a20', -8.8, -45, -3.6, -42.8, false); c.fillStyle = '#fff'; c.fillRect(-.6, -47, 1.6, 1.4); c.fillStyle = '#17120e'; c.fillRect(-2.2, -43.2, 1.2, 2.6); c.fillStyle = 'rgba(40,20,10,.5)'; c.fillRect(2.4, -39.2, 1.8, .5); c.fillStyle = '#17120e'; c.fillRect(2, -44.5, 2.2, .55); break; }
@@ -3603,6 +3686,7 @@ function drawHeld(c, wk, col) {
     }
     case 'scan': c.fillStyle = '#2a2a2e'; c.fillRect(4, -1.6, 17, 3.2); c.fillStyle = '#5a3a22'; c.fillRect(3, -1, 5, 4); break;
     case 'boom': if (wk === 'platillo') { c.fillStyle = '#d4a017'; E(c, 10, 0, 1.6, 5); break; } c.fillStyle = wk === 'escudo' ? col : '#2b2d33'; E(c, 10, 0, wk === 'escudo' ? 4.5 : 4, wk === 'escudo' ? 4.5 : 1.6); break;
+    case 'shout': if (wk === 'escritura') { c.fillStyle = '#efe6cf'; c.fillRect(9, -7, 9, 12); c.fillStyle = '#c8402f'; c.beginPath(); c.arc(16, 3, 1.6, 0, 7); c.fill(); } else if (wk === 'pala') { c.fillStyle = '#8a6440'; c.fillRect(0, -.9, 26, 1.8); c.fillStyle = '#9aa0aa'; c.beginPath(); c.moveTo(24, -4); c.lineTo(33, -3); c.lineTo(34, 3); c.lineTo(24, 4); c.closePath(); c.fill(); } break;
     case 'speech': c.fillStyle = '#2b2d33'; c.fillRect(7, -1, 7, 2); c.beginPath(); c.arc(15.5, 0, 2.4, 0, 7); c.fill(); break;
     case 'bondi': c.fillStyle = '#b08a3a'; c.fillRect(8, -3, 7, 6); c.fillStyle = '#6a4a1a'; c.fillRect(8, -3, 7, 1.4); break;
     case 'tele': case 'plane': case 'heli': case 'sky': case 'air': case 'girder': case 'wall': case 'grapple': case 'rope': case 'bungee': case 'swap':
@@ -3628,7 +3712,7 @@ function drawHeld(c, wk, col) {
 }
 
 /* ---------------- Íconos de armas ---------------- */
-const ICON_OF = { ezeiza: 'plane', fuerza: 'flagAR', carpincho: 'capy', pogo: 'guitar', murcielagos: 'bat', portales: 'portal', kiaura: 'energy', liga: 'star', plaga: 'burrow', drones: 'fighter', sandia: 'melon', frutillas: 'berry', coco: 'coco', mate: 'mate', piano: 'piano', gallina: 'hen', bombo: 'drum', saxo: 'sax', platillos: 'cymbal', llama: 'llama', espadon: 'sword', yelmo: 'helm', brazocanon: 'blaster', baba: 'gas', patarana: 'boot', aplauso: 'sound', deslizada: 'dash', micro: 'mic', bajohacha: 'axe', escudazo: 'shieldbash', vuelo: 'dash', lazo: 'whip', torbellino: 'quake', punoki: 'fist', termica: 'grenade', plasma: 'saber', vacio: 'sound', blaster: 'blaster', cosmica: 'quake', ballesta: 'arrow', rugido: 'sound', banana: 'banana', bendita: 'holy', burro: 'donkey', bombohin: 'drum', punga: 'bus', biribiri: 'mic', choriloco: 'chori', muchachos: 'flagAR', cohete: 'rocket', misil: 'missile', mortero: 'cluster', racimog: 'cluster', dinamita: 'dynamite', mina: 'mine', barril: 'barrel', roca: 'rock', termobarica: 'thermo', granada: 'grenade', mega: 'mega', pegajosa: 'sticky', incendiaria: 'incend', bombardero: 'plane', napalm: 'napalm', heli: 'heli', balistico: 'ballistic', artilleria: 'shells', aereo: 'bombs', escopeta: 'shotgun', rayo: 'beam', lanzallamas: 'flame', aliento: 'breath', martillo: 'hammer', teleport: 'tele', jetpack: 'jet', salto: 'leap', viga: 'girder', muro: 'wall', taladro: 'drill', madriguera: 'burrow', onda: 'energy', esfera: 'sphere', escudo: 'shield', enjambre: 'swarm', repulsor: 'repulsor', relampago: 'bolt', tormenta: 'storm', golpe: 'quake', vision: 'eye', espada: 'sword', carrera: 'dash', carga: 'lance', bumeran: 'boomerang', gancho: 'hook', rotar: 'portal', cuerda: 'hook', bungee: 'leap', baston: 'staff', guitarra: 'guitar', grito: 'sound', orbital: 'satellite', rata: 'rat', pato: 'duck', lavarropas: 'washer', vinilo: 'disc', iman: 'magnet', agujero: 'hole', gas: 'gas', abejas: 'hive', saltarina: 'bmine', gnomo: 'gnome', rafaga: 'kivolley', rayoperf: 'beam', meditar: 'lotus', flecha: 'arrow', lluvia: 'arrows', dobles: 'pistols', luzmuro: 'lightwall', punoluz: 'lightfist', tridente: 'trident', ola: 'wave', latigo: 'whip', risa: 'laugh', ramo: 'bouquet', redoble: 'drum', platillo: 'cymbal', puno: 'fist', patada: 'boot', cuchillo: 'knife', bate: 'bat', hacha: 'axe', motosierra: 'saw' };
+const ICON_OF = { ezeiza: 'plane', fuerza: 'flagAR', carpincho: 'capy', pogo: 'guitar', murcielagos: 'bat', portales: 'portal', kiaura: 'energy', liga: 'star', plaga: 'burrow', drones: 'fighter', sandia: 'melon', frutillas: 'berry', coco: 'coco', mate: 'mate', piano: 'piano', gallina: 'hen', bombo: 'drum', saxo: 'sax', platillos: 'cymbal', llama: 'llama', espadon: 'sword', yelmo: 'helm', brazocanon: 'blaster', baba: 'gas', patarana: 'boot', aplauso: 'sound', deslizada: 'dash', micro: 'mic', bajohacha: 'axe', escudazo: 'shieldbash', vuelo: 'dash', lazo: 'whip', torbellino: 'quake', punoki: 'fist', termica: 'grenade', plasma: 'saber', vacio: 'sound', blaster: 'blaster', cosmica: 'quake', ballesta: 'arrow', rugido: 'sound', banana: 'banana', bendita: 'holy', burro: 'donkey', bombohin: 'drum', punga: 'bus', biribiri: 'mic', choriloco: 'chori', escritura: 'scroll', pala: 'shovel', chamullo: 'sound', muchachos: 'flagAR', cohete: 'rocket', misil: 'missile', mortero: 'cluster', racimog: 'cluster', dinamita: 'dynamite', mina: 'mine', barril: 'barrel', roca: 'rock', termobarica: 'thermo', granada: 'grenade', mega: 'mega', pegajosa: 'sticky', incendiaria: 'incend', bombardero: 'plane', napalm: 'napalm', heli: 'heli', balistico: 'ballistic', artilleria: 'shells', aereo: 'bombs', escopeta: 'shotgun', rayo: 'beam', lanzallamas: 'flame', aliento: 'breath', martillo: 'hammer', teleport: 'tele', jetpack: 'jet', salto: 'leap', viga: 'girder', muro: 'wall', taladro: 'drill', madriguera: 'burrow', onda: 'energy', esfera: 'sphere', escudo: 'shield', enjambre: 'swarm', repulsor: 'repulsor', relampago: 'bolt', tormenta: 'storm', golpe: 'quake', vision: 'eye', espada: 'sword', carrera: 'dash', carga: 'lance', bumeran: 'boomerang', gancho: 'hook', rotar: 'portal', cuerda: 'hook', bungee: 'leap', baston: 'staff', guitarra: 'guitar', grito: 'sound', orbital: 'satellite', rata: 'rat', pato: 'duck', lavarropas: 'washer', vinilo: 'disc', iman: 'magnet', agujero: 'hole', gas: 'gas', abejas: 'hive', saltarina: 'bmine', gnomo: 'gnome', rafaga: 'kivolley', rayoperf: 'beam', meditar: 'lotus', flecha: 'arrow', lluvia: 'arrows', dobles: 'pistols', luzmuro: 'lightwall', punoluz: 'lightfist', tridente: 'trident', ola: 'wave', latigo: 'whip', risa: 'laugh', ramo: 'bouquet', redoble: 'drum', platillo: 'cymbal', puno: 'fist', patada: 'boot', cuchillo: 'knife', bate: 'bat', hacha: 'axe', motosierra: 'saw' };
 function drawIcon(c, k) {
   const Lc = '#e6ded2', Dc = '#8d877d', Ac = '#e8552a', Yc = '#d4a017', Bc = '#8fd0ff';
   const ln = (pts, w, col) => { c.strokeStyle = col || Lc; c.lineWidth = w; c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.stroke(); };
@@ -3660,6 +3744,8 @@ function drawIcon(c, k) {
     case 'holy': circ(24, 28, 12, '#d9a520'); circ(20, 24, 4, '#f6d86a'); c.fillStyle = '#8a1f2a'; c.fillRect(12, 27, 24, 3); c.fillStyle = '#d9a520'; c.fillRect(22, 4, 4, 14); c.fillRect(17, 8, 14, 4); break;
     case 'donkey': c.save(); c.translate(20, 30); c.scale(.42, .42); drawDonkey(c); c.restore(); break;
     case 'bat': c.fillStyle = '#1a1620'; c.beginPath(); c.moveTo(24, 22); c.quadraticCurveTo(14, 8, 2, 16); c.quadraticCurveTo(8, 20, 6, 28); c.quadraticCurveTo(12, 24, 16, 30); c.lineTo(24, 28); c.lineTo(32, 30); c.quadraticCurveTo(36, 24, 42, 28); c.quadraticCurveTo(40, 20, 46, 16); c.quadraticCurveTo(34, 8, 24, 22); c.fill(); circ(24, 24, 5, '#1a1620'); poly([20, 20, 19, 13, 23, 19], '#1a1620'); poly([28, 20, 29, 13, 25, 19], '#1a1620'); circ(22, 23, 1, '#ff4030'); circ(26, 23, 1, '#ff4030'); break;
+    case 'scroll': c.fillStyle = '#efe6cf'; c.fillRect(12, 8, 24, 32); c.strokeStyle = '#8d877d'; c.lineWidth = 1.5; for (let y = 15; y < 36; y += 5) { c.beginPath(); c.moveTo(16, y); c.lineTo(32, y); c.stroke(); } circ(30, 36, 4, '#c8402f'); break;
+    case 'shovel': ln([12, 40, 30, 14], 3, '#8a6440'); c.fillStyle = '#9aa0aa'; c.beginPath(); c.moveTo(28, 8); c.lineTo(40, 4); c.lineTo(42, 16); c.lineTo(32, 20); c.closePath(); c.fill(); break;
     case 'bus': c.fillStyle = '#f2c14e'; c.fillRect(6, 14, 36, 20); c.fillStyle = '#c8402f'; c.fillRect(6, 28, 36, 6); c.fillStyle = '#26303c'; for (const x of [9, 17, 25, 33]) c.fillRect(x, 17, 6, 7); circ(14, 36, 4, '#222'); circ(34, 36, 4, '#222'); break;
     case 'chori': c.fillStyle = '#d9a35a'; c.beginPath(); c.ellipse(24, 26, 18, 8, -.3, 0, 7); c.fill(); c.fillStyle = '#8a2a1a'; c.beginPath(); c.ellipse(24, 23, 17, 4, -.3, 0, 7); c.fill(); c.strokeStyle = '#4a8a2a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(12, 24); c.lineTo(34, 17); c.stroke(); break;
     case 'portal': ring(24, 24, 15, 4, '#ffb347'); ring(24, 24, 10, 2, '#ffe08a'); circ(24, 24, 8, '#2a1430'); break;
@@ -3841,6 +3927,7 @@ function render(dt) {
     ctx.restore();
   }
   for (const r of g.graves || []) drawGrave(r);
+  for (const v of g.veh) if (v.kind === 'biri') drawStage(v);
   for (const u of g.units) if (u.alive) drawUnit(u);
   drawSays();
   drawConf();
@@ -4841,7 +4928,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '62';
+const BUILD = '63';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
