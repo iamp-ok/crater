@@ -5070,8 +5070,15 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; hold.l =
 const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null, conns: [], host: null, players: [], mine: [], ev: [], remote: null, lastSend: 0, rules: { theme: 'rand', weather: 'auto', map: 'rand', time: '30', size: '4', hp: '100' }, myTeam: 0, shownEnd: false, lastRecv: 0 };
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
+// servidores para que dos dispositivos en redes distintas se encuentren (STUN) o, si no pueden directo, pasen por un relé (TURN)
+const NET_ICE = [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }, { urls: 'stun:stun.cloudflare.com:3478' },
+  { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
+  { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
+];
+const NET_PEER_OPTS = { config: { iceServers: NET_ICE }, debug: 1 };
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '79';
+const BUILD = '80';
 try { const vl = document.createElement('div'); vl.id = 'verlbl'; vl.textContent = 'Versión ' + BUILD; document.body.appendChild(vl); } catch (e) {}
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
@@ -5083,7 +5090,7 @@ function netOpenHost(code, onConn, onReady, onErr) {
     NET.peer = { destroy: () => bc.close() }; setTimeout(onReady, 0); return;
   }
   if (!window.Peer) return onErr('No se pudo cargar la conexión en línea.');
-  const peer = new Peer('crater-mp-' + code); NET.peer = peer;
+  const peer = new Peer('crater-mp-' + code, NET_PEER_OPTS); NET.peer = peer;
   let opened = false;
   peer.on('open', () => { if (opened) return; opened = true; onReady(); }); peer.on('connection', c => onConn(c));
   peer.on('disconnected', () => setTimeout(() => { if (NET.peer === peer && !peer.destroyed && peer.disconnected) try { peer.reconnect(); } catch (e) {} }, 1500));
@@ -5096,8 +5103,8 @@ function netOpenGuest(code, onOpen, onErr) {
     NET.peer = { destroy: () => { c.close(); bc.close(); } }; bc.postMessage({ to: 'host', from: me, hello: 1 }); setTimeout(() => { c._open(); onOpen(c); }, 50); return;
   }
   if (!window.Peer) return onErr('No se pudo cargar la conexión en línea.');
-  const peer = new Peer(); NET.peer = peer;
-  peer.on('open', () => { const c = peer.connect('crater-mp-' + code, { reliable: true, serialization: 'json' }); let ok = false; c.on('open', () => { ok = true; onOpen(c); }); setTimeout(() => { if (!ok) onErr('No encontré esa sala. Revisá el código.'); }, 9000); });
+  const peer = new Peer(NET_PEER_OPTS); NET.peer = peer;
+  peer.on('open', () => { const c = peer.connect('crater-mp-' + code, { reliable: true, serialization: 'json' }); let ok = false, ice = ''; c.on('open', () => { ok = true; onOpen(c); }); try { c.on('iceStateChanged', st => { ice = st; }); } catch (e) {} setTimeout(() => { if (ok) return; netMsg('La sala existe, sigo intentando conectar…'); }, 8000); setTimeout(() => { if (!ok) onErr(ice && ice !== 'new' ? 'Encontré la sala pero no se pudo abrir la conexión entre los dos dispositivos (' + ice + '). Probá con los dos en la misma Wi-Fi, o uno con datos móviles.' : 'No encontré esa sala. Revisá el código.'); }, 20000); });
   peer.on('error', e => onErr(e.type === 'peer-unavailable' ? 'No encontré esa sala. Revisá el código.' : (e.message || e.type)));
 }
 function mkLocalConn(bc, me, other) {
