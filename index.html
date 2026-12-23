@@ -1461,7 +1461,7 @@ function nextTurn() {
   for (let k = 1; k <= us.length; k++) { const i = (T.cur + k) % us.length; if (us[i].alive) { T.cur = i; g.cur = us[i]; break; } }
   for (const u of g.units) { u.jet = 0; u.tgt = null; u.rope = null; u.ropeFree = 0; }
   if (g.cur.st === 'down') { g.cur.st = 'getup'; g.cur.stT = .4; g.cur.slide = 0; g.cur.slope = 0; }
-  g.cur.idleA = null; { const cu = g.cur; setTimeout(() => { if (g && g.cur === cu && g.phase === 'aim') decir(cu, 'turno', .35); }, 1400); }
+  g.cur.idleA = null; { const cu = g.cur; setTimeout(() => { if (g && g.cur === cu && g.phase === 'aim') decir(cu, perdiendo(cu.team) && Math.random() < .5 ? 'pierde' : 'turno', .5); }, 1400); }
   g.turn++; T.turns = (T.turns || 0) + 1; if (g.cur.pcd > 0) g.cur.pcd--;
   for (const v of g.units) if (v.alive && v.team === g.ti && v.poison > 0) { const dd = Math.min(5, v.hp - 1); v.poison--; if (dd > 0) { v.hp -= dd; g.texts.push({ u: v, n: dd, x: v.x, y: v.y - 46, t: '-' + dd + ' veneno', c: '#9fd04a', life: 1.8 }); } }
   { const r = g.rng(), sg = r < .5 ? -1 : 1, m = (r < .5 ? r * 2 : r * 2 - 1); g.wind = Math.round(sg * (.3 + .7 * m) * (g.cfg.wind || 0) * 1.3 * 10) / 10; } // casi nunca calma: el viento pesa
@@ -2432,6 +2432,7 @@ const FRASES = {
   aereo: ['¡Tomá, comete esta papita!', 'Esto no es coca, papi…'],
   pesada: ['Esto no es coca, papi…'],
   cabio: ['¡Te re cabió!'],
+  pierde: ['¡Qué maaal la estoy pasandooo!'],
   quema: ['¡Ahhhh, quema!'],
   agua: ['¡Glu glu… me ahogo!', '¡No sé nadar, loco!']
 };
@@ -2513,6 +2514,8 @@ function vozTick() {
   for (const e of (g.vozEv || [])) { const id = 'e' + e.id; if (vozHeard.has(id) || g.time < e.at) continue; vozHeard.add(id); if (g.time - e.at < 2) vozPlay(e.a); }
   if (vozHeard.size > 200) vozHeard.clear();
 }
+// el equipo va perdiendo: su vida total es menos del 60% de la del equipo que va mejor
+function perdiendo(t) { const hp = i => g.units.reduce((a, v) => a + (v.alive && v.team === i ? Math.max(0, v.hp) : 0), 0); const mine = hp(t); let best = 0; g.teams.forEach((T, i) => { if (i !== t) best = Math.max(best, hp(i)); }); return best > 0 && mine < best * .6; }
 function decir(u, tipo, prob = 1, force = 0) {
   if (!u || (!u.alive && !force) || !g || g.mode === 'demo' || REC.play || NET.role === 'guest') return;
   if (Math.random() > prob || (!force && u.sayT && g.time - u.sayT < 2.6)) return;
@@ -5014,7 +5017,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '69';
+const BUILD = '70';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
