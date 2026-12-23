@@ -2491,7 +2491,7 @@ const vozBuf = {}, vozHeard = new Set(); let vozSrc = null;
 function vozClip(txt) { const L = VOZ_TXT[txt]; return L ? L[(Math.random() * L.length) | 0] : null; }
 function vozPlay(k) {
   if (!AC || muted || !VOZ_MP3[k]) return; const b = vozBuf[k];
-  const go = buf => { if (!buf || muted) return; try { if (vozSrc) vozSrc.stop(); } catch (e) {} const src = AC.createBufferSource(), gn = AC.createGain(); src.buffer = buf; gn.gain.value = .38; src.connect(gn).connect(AC.destination); src.start(); vozSrc = src; src.onended = () => { if (vozSrc === src) vozSrc = null; }; };
+  const go = buf => { if (!buf || muted) return; try { if (vozSrc) vozSrc.stop(); } catch (e) {} const src = AC.createBufferSource(), gn = AC.createGain(); src.buffer = buf; gn.gain.value = .16; src.connect(gn).connect(AC.destination); src.start(); vozSrc = src; src.onended = () => { if (vozSrc === src) vozSrc = null; }; };
   if (b && b !== 'loading') return go(b); if (b === 'loading') return;
   vozBuf[k] = 'loading'; const done = x => { vozBuf[k] = x; go(x); }, fail = () => { vozBuf[k] = null; };
   try { const pr = AC.decodeAudioData(b64buf(VOZ_MP3[k]), done, fail); if (pr && pr.then) pr.then(() => {}, fail); } catch (e) { fail(); }
@@ -5007,7 +5007,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '67';
+const BUILD = '68';
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
 // --- transporte (PeerJS o canal local de pruebas)
