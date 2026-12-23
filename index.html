@@ -1508,7 +1508,7 @@ function loadSquadAudio(k) {
   const done = b => { sqBuf[k] = b; if (sqWant[k]) { sqWant[k] = false; playBuf(b); } }, fail = () => { sqBuf[k] = null; };
   try { const pr = AC.decodeAudioData(b64buf(SQUAD_AUDIO[k]), done, fail); if (pr && pr.then) pr.then(done, fail); } catch (e) { fail(); }
 }
-function loadMuchBuf() { for (const k in SQUAD_AUDIO) loadSquadAudio(k); }
+function loadMuchBuf() { for (const k in SQUAD_AUDIO) loadSquadAudio(k); try { vozPreload(); } catch (e) {} }
 function playSquadAudio(k) { if (!SQUAD_AUDIO[k]) return false; const b = sqBuf[k]; if (b && b !== 'loading') return !!playBuf(b); if (!AC) return false; sqWant[k] = true; loadSquadAudio(k); return true; }
 // Se guardan solo en este navegador (IndexedDB). Clave: "<índice de equipo>:<tipo>".
 const SND_KINDS = [['power', 'Sonido del poder de equipo', 'Suena en lugar de la música del poder.'], ['win', 'Sonido de victoria', 'Suena cuando el equipo gana la partida.']];
@@ -2013,15 +2013,15 @@ function hurt(u, dmg) {
   if (dmg <= 0) return;
   u.hp = Math.max(0, u.hp - dmg); u.hitT = .35; grunt(u, dmg); statHit(u, dmg);
   const amigo = g.cur && g.cur !== u && g.cur.team === u.team && g.phase !== 'aim';
-  const golazo = g.cur && g.cur.team !== u.team && (dmg >= 35 || Math.hypot(g.cur.x - u.x, g.cur.y - u.y) > 650);
+  const golazo = g.cur && g.cur.team !== u.team && (dmg >= 45 || (dmg >= 20 && Math.hypot(g.cur.x - u.x, g.cur.y - u.y) > 800));
   if (golazo && g.crackTurn !== g.turn) { g.crackTurn = g.turn; const c = g.cur, mates = g.units.filter(v => v.alive && v !== c && v.team === c.team); if (mates.length && Math.random() < .5) { const m = mates[(Math.random() * mates.length) | 0]; setTimeout(() => decir(m, 'crack', 1), 1300); } }
-  if (u.hp > 0) { if (g.cur === u && g.phase !== 'aim' && dmg >= 6) { u.sayT = 0; decir(u, 'boludo', .85); } else if (amigo && dmg >= 6) decir(u, 'amigo', .85); else if (golazo && Math.random() < .6) decir(u, 'puso', 1); else if (u.hp < 20 && u.hp + dmg >= 20) decir(u, 'bolsa', .8); else if (dmg >= 6) decir(u, 'golpe', .55); if (g.cur && g.cur.alive && g.cur.team !== u.team && dmg >= 35) { const c = g.cur; setTimeout(() => decir(c, 'cabio', .6), 700); } } else if (g.cur && g.cur.alive && g.cur.team !== u.team) setTimeout(() => decir(g.cur, 'mata', .7), 400);
+  if (u.hp > 0) { if (g.cur === u && g.phase !== 'aim' && dmg >= 6) { u.sayT = 0; decir(u, 'boludo', .85); } else if (amigo && dmg >= 6) decir(u, 'amigo', .85); else if (golazo && Math.random() < .6) decir(u, 'puso', 1); else if (u.hp < 20 && u.hp + dmg >= 20) decir(u, 'bolsa', .8); else if (dmg >= 6) decir(u, 'golpe', .55); if (g.cur && g.cur.alive && g.cur.team !== u.team && dmg >= 40) { const c = g.cur; setTimeout(() => decir(c, 'cabio', .6), 700); } } else if (g.cur && g.cur.alive && g.cur.team !== u.team) setTimeout(() => decir(g.cur, 'mata', .7), 400);
   if (!u.air && u.st !== 'down' && u.st !== 'getup') { u.st = 'flinch'; u.stT = .45; }
   const last = g.texts.find(t => t.u === u && t.life > 1.2);
   if (last) { last.n += dmg; last.t = '-' + last.n; last.life = 1.6; }
   else g.texts.push({ u, n: dmg, x: u.x, y: u.y - 40, t: '-' + dmg, c: g.teams[u.team].color, life: 1.6 });
 }
-function knock(u, vx, vy) { const k = M(u).knock || 1; u.vx += vx * k; u.vy += vy * k; u.air = true; u.pushT = g.time; if (Math.hypot(vx, vy) * k > 330) { if (!u.knocked) { u.sayT = 0; decir(u, 'vuela', .9); } u.knocked = true; if (!u.spin) u.spin = (Math.sign(vx) || 1) * (3 + Math.random() * 4); } u.idleA = null; }
+function knock(u, vx, vy) { const k = M(u).knock || 1; u.vx += vx * k; u.vy += vy * k; u.air = true; u.pushT = g.time; if (Math.hypot(vx, vy) * k > 330) { if (!u.knocked && !(u === g.cur && g.phase !== 'aim')) { u.sayT = 0; decir(u, 'vuela', .9); } u.knocked = true; if (!u.spin) u.spin = (Math.sign(vx) || 1) * (3 + Math.random() * 4); } u.idleA = null; }
 function carveCrater(x, y, r) {
   carve(x, y, r);
   if (r > 30) { const n = 3 + (r / 30 | 0); for (let i = 0; i < n; i++) { const a = g.rng() * 6.283, rr = r * (.25 + g.rng() * .2); carve(x + Math.cos(a) * r * .78, y + Math.sin(a) * r * .7, rr); } }
@@ -2366,7 +2366,7 @@ function nucaCheck() {
       const dmg = v.hp > 5 ? 5 : v.hp > 1 ? 1 : 0;
       a.face = v.x >= a.x ? 1 : -1; a.slapT = g.time; v.hitT = .35;
       if (dmg) { v.hp -= dmg; g.texts.push({ u: v, n: dmg, x: v.x, y: v.y - 40, t: '-' + dmg, c: g.teams[v.team].color, life: 1.6 }); }
-      g.says = (g.says || []).filter(q => q.until > g.time && q.u !== g.units.indexOf(a)); g.says.push({ u: g.units.indexOf(a), s: '¡Andá pa\'llá, bobo!', until: g.time + 2.2, a: vozClip('¡Andá pa\'llá, bobo!') });
+      g.says = (g.says || []).filter(q => q.until > g.time && q.u !== g.units.indexOf(a)); g.says.push({ u: g.units.indexOf(a), s: '¡Andá pa\'llá, bobo!', until: g.time + 2.2, a: vozClip('¡Andá pa\'llá, bobo!'), k: 'b' });
       for (let i = 0; i < 6; i++) P(v.x, v.y - 44, (Math.random() - .5) * 120, -Math.random() * 90, .4, 2, '#fff3b0', 'spark');
       sfx.punch(); tone(520, 260, .08, 'square', .05);
     }
@@ -2532,31 +2532,43 @@ const VOZ_TXT = {
   '¡Pero mirá la que me puso!': ['puso-1'], '¡Qué crack…!': ['crack-1', 'crack-1b', 'crack-1c', 'crack-1d'], 'No puedo ser tan boludo…': ['boludo-1', 'boludo-1b'],
   '¡Llegaron los dólares!': ['ezeiza'], '¡Punga!': ['punga'], biri: ['biri-1', 'biri-2'], agua: ['agua-1', 'agua-1b', 'agua-2']
 };
-const vozBuf = {}, vozHeard = new Set(); let vozSrc = null;
+const vozBuf = {}, vozHeard = new Set(), vozAct = [], vozQ = [];
 function vozClip(txt) { const L = VOZ_TXT[txt]; return L ? L[(Math.random() * L.length) | 0] : null; }
-function vozPlay(k) {
+// director de voces: varios guerreros pueden hablar a la vez, pero una burla ('b') no pisa una queja ('q') ni al revés: espera a que termine
+function vozBusy(u, kd) { const now = AC.currentTime; for (let i = vozAct.length - 1; i >= 0; i--) if (vozAct[i].end < now) vozAct.splice(i, 1); return vozAct.some(v => (u >= 0 && v.u === u) || (kd !== 'p' && v.k !== 'p' && v.k !== kd)); }
+function vozPlay(k, u = -1, kd = 'p', tries = 0) {
   if (!AC || muted || save.noFrases || !VOZ_MP3[k]) return; const b = vozBuf[k];
-  const go = buf => { if (!buf || muted) return; try { if (vozSrc) vozSrc.stop(); } catch (e) {} const src = AC.createBufferSource(), gn = AC.createGain(); src.buffer = buf; gn.gain.value = .16; src.connect(gn).connect(AC.destination); src.start(); vozSrc = src; src.onended = () => { if (vozSrc === src) vozSrc = null; }; };
-  if (b && b !== 'loading') return go(b); if (b === 'loading') return;
+  const go = buf => { if (!buf || muted) return; if (vozBusy(u, kd)) { if (!tries) vozQ.push({ k, u, kd, dl: performance.now() + 4500 }); return; } const src = AC.createBufferSource(), gn = AC.createGain(); src.buffer = buf; gn.gain.value = .16; src.connect(gn).connect(AC.destination); src.start(); vozAct.push({ u, k: kd, end: AC.currentTime + buf.duration + .15 }); return true; };
+  if (b && b !== 'loading') return go(b); if (b === 'loading') { if (!tries) vozQ.push({ k, u, kd, dl: performance.now() + 4500 }); return; }
   vozBuf[k] = 'loading'; const done = x => { vozBuf[k] = x; go(x); }, fail = () => { vozBuf[k] = null; };
   try { const pr = AC.decodeAudioData(b64buf(VOZ_MP3[k]), done, fail); if (pr && pr.then) pr.then(() => {}, fail); } catch (e) { fail(); }
 }
-function vozEvent(txt, delay = 0) { const k = vozClip(txt); if (!k || !g) return; g.vozN = (g.vozN || 0) + 1; (g.vozEv = (g.vozEv || []).filter(e => e.at > g.time - 4)).push({ id: g.vozN, a: k, at: g.time + delay }); }
+function vozPreload() { if (!AC) return; for (const k in VOZ_MP3) if (!vozBuf[k]) { vozBuf[k] = 'loading'; const done = x => { vozBuf[k] = x; }, fail = () => { vozBuf[k] = null; }; try { const pr = AC.decodeAudioData(b64buf(VOZ_MP3[k]), done, fail); if (pr && pr.then) pr.then(() => {}, fail); } catch (e) { fail(); } } }
+function vozEvent(txt, delay = 0, kd = 'p') { const k = vozClip(txt); if (!k || !g) return; g.vozN = (g.vozN || 0) + 1; (g.vozEv = (g.vozEv || []).filter(e => e.at > g.time - 4)).push({ id: g.vozN, a: k, at: g.time + delay, k: kd }); }
 // suena en todos los clientes (host e invitados) cuando aparece un globito con voz
 function vozTick() {
   if (!g || g.mode === 'demo') return;
-  for (const q of (g.says || [])) { if (!q.a || (save.noFrases && !q.big)) continue; const id = q.u + ':' + q.until; if (vozHeard.has(id)) continue; vozHeard.add(id); if (q.until > g.time) vozPlay(q.a); }
-  for (const e of (g.vozEv || [])) { const id = 'e' + e.id; if (vozHeard.has(id) || g.time < e.at) continue; vozHeard.add(id); if (g.time - e.at < 2) vozPlay(e.a); }
+  for (const q of (g.says || [])) { if (!q.a || (save.noFrases && !q.big)) continue; const id = q.u + ':' + q.until; if (vozHeard.has(id)) continue; vozHeard.add(id); if (q.until > g.time) vozPlay(q.a, q.u, q.k || 'p'); }
+  for (const e of (g.vozEv || [])) { const id = 'e' + e.id; if (vozHeard.has(id) || g.time < e.at) continue; vozHeard.add(id); if (g.time - e.at < 2) vozPlay(e.a, -1, e.k || 'p'); }
+  if (vozQ.length && AC) { const now = performance.now(); for (let i = 0; i < vozQ.length; i++) { const q = vozQ[i]; if (now > q.dl) { vozQ.splice(i--, 1); continue; } const b = vozBuf[q.k]; if (b && b !== 'loading' && !vozBusy(q.u, q.kd)) { vozQ.splice(i--, 1); vozPlay(q.k, q.u, q.kd, 1); } } }
   if (vozHeard.size > 200) vozHeard.clear();
 }
 // el equipo va perdiendo: su vida total es menos del 60% de la del equipo que va mejor
 function perdiendo(t) { const hp = i => g.units.reduce((a, v) => a + (v.alive && v.team === i ? Math.max(0, v.hp) : 0), 0); const mine = hp(t); let best = 0; g.teams.forEach((T, i) => { if (i !== t) best = Math.max(best, hp(i)); }); return best > 0 && mine < best * .6; }
+const DIR_START = new Set(['turno', 'pierde', 'aereo', 'pesada']), DIR_BURLA = new Set(['mata', 'burla', 'cabio', 'crack']);
 function decir(u, tipo, prob = 1, force = 0) {
   if (save.noFrases || !u || (!u.alive && !force) || !g || g.mode === 'demo' || REC.play || NET.role === 'guest') return;
-  if (Math.random() > prob || (!force && u.sayT && g.time - u.sayT < 2.6)) return;
-  const L = FRASES[tipo]; if (!L) return; const i = g.units.indexOf(u); u.sayT = g.time;
+  if (Math.random() > prob) return; const L = FRASES[tipo]; if (!L) return;
+  // por turno: el que tira dice como mucho una al empezar y una al terminar; los demás, una sola reacción
+  const tq = u.tq && u.tq.turn === g.turn ? u.tq : (u.tq = { turn: g.turn, n: 0, start: 0, end: 0 });
+  if (tipo !== 'muere') {
+    if (u.sayT && g.time - u.sayT < 1.8) return;
+    if (u === g.cur) { if (DIR_START.has(tipo)) { if (tq.start || tq.end) return; tq.start = 1; } else { if (tq.end) return; tq.end = 1; } }
+    else if (tq.n) return;
+  }
+  tq.n++; const i = g.units.indexOf(u); u.sayT = g.time;
   g.says = (g.says || []).filter(q => q.u !== i && q.until > g.time); const withV = L.filter(t => VOZ_TXT[t]), t = withV.length && Math.random() < .7 ? withV[(Math.random() * withV.length) | 0] : L[(Math.random() * L.length) | 0];
-  g.says.push({ u: i, s: t, until: g.time + 2.3, a: vozClip(t) });
+  g.says.push({ u: i, s: t, until: g.time + 2.3, a: vozClip(t), k: DIR_BURLA.has(tipo) ? 'b' : 'q' });
 }
 function startBondi(u, w, dm) {
   const foes = g.units.filter(v => v.alive && v.team !== u.team);
@@ -3117,7 +3129,7 @@ function updUnit(u, dt) {
     return;
   }
   if (u.y > g.water - 3) {
-    u.alive = false; u.hp = 0; splash(u.x); if (NET.role !== 'guest' && !REC.play && Math.random() < .8) vozEvent('agua');
+    u.alive = false; u.hp = 0; splash(u.x); if (NET.role !== 'guest' && !REC.play && Math.random() < .8) vozEvent('agua', 0, 'q');
     g.sinkers.push({ u, x: u.x, y: g.water + 4, vx: clamp(u.vx * .2, -40, 40), vy: 70 + Math.min(120, Math.max(0, u.vy) * .2), t: 0, rot: u.rot || 0, spin: (Math.random() < .5 ? -1 : 1) * (.6 + Math.random() * .8), bub: [] });
     g.texts.push({ x: u.x, y: g.water - 30, t: 'al agua', c: '#9fb8bf', life: 1.8 });
     sfx.gurgle();
@@ -5053,7 +5065,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '75';
+const BUILD = '76';
 try { const vl = document.createElement('div'); vl.id = 'verlbl'; vl.textContent = 'Versión ' + BUILD; document.body.appendChild(vl); } catch (e) {}
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
