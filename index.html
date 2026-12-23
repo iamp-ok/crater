@@ -2015,7 +2015,7 @@ function hurt(u, dmg) {
   const amigo = g.cur && g.cur !== u && g.cur.team === u.team && g.phase !== 'aim';
   const golazo = g.cur && g.cur.team !== u.team && (dmg >= 35 || u.hp <= 0 || (dmg >= 15 && Math.hypot(g.cur.x - u.x, g.cur.y - u.y) > 700));
   if (golazo && g.crackTurn !== g.turn) { g.crackTurn = g.turn; const c = g.cur, mates = g.units.filter(v => v.alive && v !== c && v.team === c.team); if (mates.length && Math.random() < .75) { const m = mates[(Math.random() * mates.length) | 0]; setTimeout(() => decir(m, 'crack', 1), 1300); } }
-  if (u.hp > 0) { if (g.cur === u && g.phase !== 'aim' && dmg >= 6) { u.sayT = 0; decir(u, 'boludo', .85); } else if (amigo && dmg >= 6) decir(u, 'amigo', .85); else if (golazo && Math.random() < .75) decir(u, 'puso', 1); else if (u.hp < 20 && u.hp + dmg >= 20) decir(u, 'bolsa', .8); else if (dmg >= 6) decir(u, 'golpe', .8); if (g.cur && g.cur.alive && g.cur.team !== u.team && dmg >= 30) { const c = g.cur; setTimeout(() => decir(c, 'cabio', .85), 700); } } else if (g.cur && g.cur.alive && g.cur.team !== u.team) setTimeout(() => decir(g.cur, 'mata', .9), 400);
+  if (u.hp > 0) { if (g.cur === u && g.phase !== 'aim' && dmg >= 6) { u.sayT = 0; decir(u, 'boludo', .85); } else if (amigo && dmg >= 6) decir(u, 'amigo', .85); else if (golazo && Math.random() < .75) decir(u, 'puso', 1); else if (u.hp < 20 && u.hp + dmg >= 20) decir(u, 'bolsa', .8); else if (dmg >= 6) decir(u, 'golpe', .8); if (g.cur && g.cur.alive && g.cur.team !== u.team && dmg >= 20) { const c = g.cur; setTimeout(() => decir(c, 'cabio', dmg >= 30 ? .9 : .6), 700); } } else { if (g.cur && g.cur.alive && g.cur.team !== u.team) setTimeout(() => decir(g.cur, 'mata', .9), 400); const pals = g.units.filter(v => v.alive && v !== u && v.team === u.team && v.hp > 0); if (pals.length && Math.random() < .6) { const m = pals[(Math.random() * pals.length) | 0]; setTimeout(() => decir(m, 'golpe', 1), 2600); } }
   if (!u.air && u.st !== 'down' && u.st !== 'getup') { u.st = 'flinch'; u.stT = .45; }
   const last = g.texts.find(t => t.u === u && t.life > 1.2);
   if (last) { last.n += dmg; last.t = '-' + last.n; last.life = 1.6; }
@@ -2563,9 +2563,9 @@ function decir(u, tipo, prob = 1, force = 0) {
   // por turno: el que tira dice como mucho una al empezar y una al terminar; los demás, una sola reacción
   const tq = u.tq && u.tq.turn === g.turn ? u.tq : (u.tq = { turn: g.turn, n: 0, start: 0, end: 0 });
   if (tipo !== 'muere') {
-    if (u.sayT && g.time - u.sayT < 1.8) return;
-    if (u === g.cur) { if (DIR_START.has(tipo)) { if (tq.start || tq.end) return; tq.start = 1; } else { if (tq.end) return; tq.end = 1; } }
-    else if (tq.n) return;
+    if (u.sayT && g.time - u.sayT < 1.2) return;
+    if (u === g.cur) { if (DIR_START.has(tipo)) { if (tq.start || tq.end) return; tq.start = 1; } else { if (tq.end >= 2) return; tq.end++; } }
+    else if (tq.n >= 2) return;
   }
   tq.n++; const i = g.units.indexOf(u); u.sayT = g.time;
   g.says = (g.says || []).filter(q => q.u !== i && q.until > g.time); const fresh = L.filter(x => !g.saidRecent || !g.saidRecent.includes(x)), pool = fresh.length ? fresh : L, withV = pool.filter(x => VOZ_TXT[x]), t = withV.length && Math.random() < .8 ? withV[(Math.random() * withV.length) | 0] : pool[(Math.random() * pool.length) | 0];
@@ -5067,7 +5067,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '77';
+const BUILD = '78';
 try { const vl = document.createElement('div'); vl.id = 'verlbl'; vl.textContent = 'Versión ' + BUILD; document.body.appendChild(vl); } catch (e) {}
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
