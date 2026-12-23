@@ -1461,7 +1461,7 @@ function nextTurn() {
   for (let k = 1; k <= us.length; k++) { const i = (T.cur + k) % us.length; if (us[i].alive) { T.cur = i; g.cur = us[i]; break; } }
   for (const u of g.units) { u.jet = 0; u.tgt = null; u.rope = null; u.ropeFree = 0; }
   if (g.cur.st === 'down') { g.cur.st = 'getup'; g.cur.stT = .4; g.cur.slide = 0; g.cur.slope = 0; }
-  g.cur.idleA = null; { const cu = g.cur; setTimeout(() => { if (g && g.cur === cu && g.phase === 'aim') decir(cu, perdiendo(cu.team) && Math.random() < .5 ? 'pierde' : 'turno', .5); }, 1400); }
+  g.cur.idleA = null; { const cu = g.cur; setTimeout(() => { if (g && g.cur === cu && g.phase === 'aim') decir(cu, g.turn > 3 && perdiendo(cu.team) && Math.random() < .5 ? 'pierde' : 'turno', .5); }, 1400); }
   g.turn++; T.turns = (T.turns || 0) + 1; if (g.cur.pcd > 0) g.cur.pcd--;
   for (const v of g.units) if (v.alive && v.team === g.ti && v.poison > 0) { const dd = Math.min(5, v.hp - 1); v.poison--; if (dd > 0) { v.hp -= dd; g.texts.push({ u: v, n: dd, x: v.x, y: v.y - 46, t: '-' + dd + ' veneno', c: '#9fd04a', life: 1.8 }); } }
   { const r = g.rng(), sg = r < .5 ? -1 : 1, m = (r < .5 ? r * 2 : r * 2 - 1); g.wind = Math.round(sg * (.3 + .7 * m) * (g.cfg.wind || 0) * 1.3 * 10) / 10; } // casi nunca calma: el viento pesa
