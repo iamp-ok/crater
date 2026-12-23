@@ -387,7 +387,7 @@ select option{background:#1a1d24;color:#fff}
       <button class="big" id="p-skip">Pasar turno</button>
       <button class="big" id="p-retry">Reiniciar partida</button>
       <button class="big" id="p-snd">Sonido: sí</button>
-      <button class="big" id="p-frases">Frases y burlas: sí</button>
+      <button class="big" id="p-frases">Voces y frases: sí</button>
       <button class="big" id="p-menu">Salir al menú</button>
     </div>
   </div>
@@ -1511,7 +1511,7 @@ function loadSquadAudio(k) {
 function loadMuchBuf() { for (const k in SQUAD_AUDIO) loadSquadAudio(k); }
 function playSquadAudio(k) { if (!SQUAD_AUDIO[k]) return false; const b = sqBuf[k]; if (b && b !== 'loading') return !!playBuf(b); if (!AC) return false; sqWant[k] = true; loadSquadAudio(k); return true; }
 // Se guardan solo en este navegador (IndexedDB). Clave: "<índice de equipo>:<tipo>".
-const SND_KINDS = [['power', 'Sonido del poder de equipo', 'Suena en lugar de la música del poder.'], ['win', 'Sonido de victoria', 'Suena cuando el equipo gana la partida.'], ['bye', 'Sonido de despedida', 'Suena cuando un integrante se despide antes de explotar.']];
+const SND_KINDS = [['power', 'Sonido del poder de equipo', 'Suena en lugar de la música del poder.'], ['win', 'Sonido de victoria', 'Suena cuando el equipo gana la partida.']];
 let idbP = null;
 function idb() { if (!idbP) idbP = new Promise((ok, ko) => { try { const r = indexedDB.open('crater-snd', 1); r.onupgradeneeded = () => r.result.createObjectStore('snd'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); } catch (e) { ko(e); } }); return idbP; }
 async function sndGet(key) { try { const db = await idb(); return await new Promise(ok => { const q = db.transaction('snd').objectStore('snd').get(key); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch (e) { return null; } }
@@ -2013,7 +2013,9 @@ function hurt(u, dmg) {
   if (dmg <= 0) return;
   u.hp = Math.max(0, u.hp - dmg); u.hitT = .35; grunt(u, dmg); statHit(u, dmg);
   const amigo = g.cur && g.cur !== u && g.cur.team === u.team && g.phase !== 'aim';
-  if (u.hp > 0) { if (amigo && dmg >= 6) decir(u, 'amigo', .85); else if (u.hp < 20 && u.hp + dmg >= 20) decir(u, 'bolsa', .8); else if (dmg >= 6) decir(u, 'golpe', .55); if (g.cur && g.cur.alive && g.cur.team !== u.team && dmg >= 35) { const c = g.cur; setTimeout(() => decir(c, 'cabio', .6), 700); } } else if (g.cur && g.cur.alive && g.cur.team !== u.team) setTimeout(() => decir(g.cur, 'mata', .7), 400);
+  const golazo = g.cur && g.cur.team !== u.team && (dmg >= 35 || Math.hypot(g.cur.x - u.x, g.cur.y - u.y) > 650);
+  if (golazo && g.crackTurn !== g.turn) { g.crackTurn = g.turn; const c = g.cur, mates = g.units.filter(v => v.alive && v !== c && v.team === c.team); if (mates.length && Math.random() < .5) { const m = mates[(Math.random() * mates.length) | 0]; setTimeout(() => decir(m, 'crack', 1), 1300); } }
+  if (u.hp > 0) { if (amigo && dmg >= 6) decir(u, 'amigo', .85); else if (golazo && Math.random() < .6) decir(u, 'puso', 1); else if (u.hp < 20 && u.hp + dmg >= 20) decir(u, 'bolsa', .8); else if (dmg >= 6) decir(u, 'golpe', .55); if (g.cur && g.cur.alive && g.cur.team !== u.team && dmg >= 35) { const c = g.cur; setTimeout(() => decir(c, 'cabio', .6), 700); } } else if (g.cur && g.cur.alive && g.cur.team !== u.team) setTimeout(() => decir(g.cur, 'mata', .7), 400);
   if (!u.air && u.st !== 'down' && u.st !== 'getup') { u.st = 'flinch'; u.stT = .45; }
   const last = g.texts.find(t => t.u === u && t.life > 1.2);
   if (last) { last.n += dmg; last.t = '-' + last.n; last.life = 1.6; }
@@ -2434,6 +2436,8 @@ const FRASES = {
   aereo: ['¡Tomá, comete esta papita!', 'Esto no es coca, papi…'],
   pesada: ['Esto no es coca, papi…'],
   cabio: ['¡Te re cabió!'],
+  puso: ['¡Pero mirá la que me puso!'],
+  crack: ['¡Qué crack…!'],
   pierde: ['¡Qué maaal la estoy pasandooo!'],
   quema: ['¡Ahhhh, quema!'],
   agua: ['¡Glu glu… me ahogo!', '¡No sé nadar, loco!']
@@ -2522,7 +2526,7 @@ const VOZ_TXT = {
 const vozBuf = {}, vozHeard = new Set(); let vozSrc = null;
 function vozClip(txt) { const L = VOZ_TXT[txt]; return L ? L[(Math.random() * L.length) | 0] : null; }
 function vozPlay(k) {
-  if (!AC || muted || !VOZ_MP3[k]) return; const b = vozBuf[k];
+  if (!AC || muted || save.noFrases || !VOZ_MP3[k]) return; const b = vozBuf[k];
   const go = buf => { if (!buf || muted) return; try { if (vozSrc) vozSrc.stop(); } catch (e) {} const src = AC.createBufferSource(), gn = AC.createGain(); src.buffer = buf; gn.gain.value = .16; src.connect(gn).connect(AC.destination); src.start(); vozSrc = src; src.onended = () => { if (vozSrc === src) vozSrc = null; }; };
   if (b && b !== 'loading') return go(b); if (b === 'loading') return;
   vozBuf[k] = 'loading'; const done = x => { vozBuf[k] = x; go(x); }, fail = () => { vozBuf[k] = null; };
@@ -3237,7 +3241,6 @@ function aiStep(u, T, dt) {
 /* ---------------- Despedida y lápidas ---------------- */
 const BYE_T = 2.3;
 function startBye(v) {
-  if (g.mode !== 'demo' && playTeamSound(g.teams[v.team], 'bye')) { v.bye = g.time; v.st = null; v.idleA = null; v.slide = 0; return; }
   v.bye = g.time; v.st = null; v.idleA = null; v.slide = 0;
   decir(v, 'muere', 1, 1); const f = (GRUNT[v.cls] ?? 140) || 160;
   tone(f * 4, f * 3, .5, 'sine', .015, 1.65); noiseHit('highpass', 3000, 6000, .6, .05, 1.6);
@@ -4976,8 +4979,8 @@ $('p-go').addEventListener('click', () => { if (g && g.mode === 'net') { netRequ
 $('p-skip').addEventListener('click', () => { paused = false; show(null); if (g.phase === 'aim' && !g.teams[g.cur.team].ai) endTurn(); });
 $('p-retry').addEventListener('click', () => { show(null); restart(); });
 $('p-menu').addEventListener('click', () => { if (NET.role) { if (NET.role === 'host') netBroadcast({ t: 'bye' }); netSessClear(); netLeave(); } paused = false; toMenu(); });
-$('p-frases').textContent = 'Frases y burlas: ' + (save.noFrases ? 'no' : 'sí');
-$('p-frases').addEventListener('click', () => { save.noFrases = !save.noFrases; persist(); $('p-frases').textContent = 'Frases y burlas: ' + (save.noFrases ? 'no' : 'sí'); if (save.noFrases && g) g.says = (g.says || []).filter(q => q.big); });
+$('p-frases').textContent = 'Voces y frases: ' + (save.noFrases ? 'no' : 'sí');
+$('p-frases').addEventListener('click', () => { save.noFrases = !save.noFrases; persist(); $('p-frases').textContent = 'Voces y frases: ' + (save.noFrases ? 'no' : 'sí'); if (save.noFrases && g) g.says = (g.says || []).filter(q => q.big); });
 $('p-snd').addEventListener('click', () => { muted = !muted; $('p-snd').textContent = 'Sonido: ' + (muted ? 'no' : 'sí'); });
 $('m-camp').addEventListener('click', () => { unlockAudio(); renderLevels(); });
 $('m-custom').addEventListener('click', () => { unlockAudio(); renderCustom(); });
@@ -5041,7 +5044,7 @@ const NET = { bots: [], chat: [], ready: false, role: null, code: '', peer: null
 const netMine = ti => !NET.role || !g || g.mode !== 'net' || NET.mine.includes(ti);
 const NET_LOCAL = /[?&]net=local/.test(location.search);
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '72';
+const BUILD = '73';
 try { const vl = document.createElement('div'); vl.id = 'verlbl'; vl.textContent = 'Versión ' + BUILD; document.body.appendChild(vl); } catch (e) {}
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
