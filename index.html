@@ -107,6 +107,22 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .wpn.spc.sqd{--gl:var(--tc);border-color:var(--tc);background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.16) 45%,transparent 60%) no-repeat,linear-gradient(135deg,color-mix(in srgb,var(--tc) 45%,transparent),var(--panel) 70%);background-size:220% 100%,100% 100%}
 .wpn.spc.sqd b{color:#fff}
 @media (max-height:500px){.wgrp.sp{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:3px 5px}.sptitle{display:none}.sprow{gap:5px}.sprow h5{width:auto;max-width:70px;font-size:8.5px}.wc button.spc{width:50px;height:38px}.wc button.spc .ico{width:20px;height:20px}.wc button.spc b{font-size:7.5px;-webkit-line-clamp:1;max-width:48px}}
+@media (orientation:portrait) and (max-width:700px){
+#ctl{padding:0 calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 8px);gap:6px}
+#ctl .grp{gap:6px}
+#ctl .grp:first-child{display:grid;grid-template-columns:50px 50px;grid-template-areas:"u d" "j j" "l r";align-items:end}
+#ctl #bl{grid-area:l}#ctl #br{grid-area:r}#ctl #bj{grid-area:j;width:auto;height:44px}#ctl #brel{grid-area:u;width:auto;height:40px}#ctl #bdn{grid-area:d;width:auto;height:40px}
+#ctl .grp:first-child .pad{width:50px;height:50px}
+#ctl .grp:last-child{display:grid;grid-template-columns:49px 49px 34px 68px;grid-template-areas:"sq po pm dr" "wp wp pm fi";align-items:end;justify-items:stretch}
+#ctl #bs{grid-area:sq;width:auto;height:50px}#ctl #bp{grid-area:po;width:auto;height:50px}
+#ctl #bs[hidden]+#bp:not([hidden]){grid-column:1/3}
+#ctl #bw{grid-area:wp;min-width:0;max-width:none;width:auto;height:52px;padding:3px 6px 3px 4px}
+#ctl #bw .wico{width:30px;height:30px}#ctl #wname{font-size:13px}
+#ctl #pm{grid-area:pm;width:34px;height:auto;align-self:stretch}
+#ctl #bdrop{grid-area:dr;width:auto;height:44px}
+#ctl #bf{grid-area:fi;width:68px;height:68px;font-size:16px;justify-self:end}
+#mid #turnname{margin-top:66px}
+}
 @media (prefers-reduced-motion:reduce){.wc button.spc,.pwr.ready,.wpn.spc{animation:none}}
 .fire{width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff8a5c,var(--acc) 55%,#8f2a10);font-size:19px;font-weight:800;color:#fff;text-transform:uppercase;letter-spacing:.04em;box-shadow:0 0 22px rgba(232,85,42,.5),inset 0 -4px 0 rgba(0,0,0,.25);touch-action:none}
 .fire.down{transform:scale(.94);box-shadow:0 0 40px rgba(255,190,80,.9)}
@@ -5078,7 +5094,7 @@ const NET_ICE = [
 ];
 const NET_PEER_OPTS = { config: { iceServers: NET_ICE }, debug: 1 };
 const ROOM_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-const BUILD = '80';
+const BUILD = '81';
 try { const vl = document.createElement('div'); vl.id = 'verlbl'; vl.textContent = 'Versión ' + BUILD; document.body.appendChild(vl); } catch (e) {}
 function netVerCheck(v) { if (!v || v === BUILD || $('verbox')) return; const d = document.createElement('div'); d.id = 'verbox'; d.innerHTML = '<div><b>Hay una versión nueva del juego</b><small>' + (NET.role ? 'Tu dispositivo y el del anfitrión tienen versiones distintas, y así la partida se ve mal. Recargá para actualizar; después tocá «Volver a la partida».' : 'Recargá para jugar con la última versión. Todos los jugadores de una sala tienen que tener la misma.') + '</small><button>Recargar ahora</button>' + (NET.role ? '' : '<button class="later">Más tarde</button>') + '</div>'; const lt = d.querySelector('.later'); if (lt) lt.onclick = () => d.remove(); d.querySelector('button').onclick = () => { location.href = location.pathname + '?v=' + Date.now() + (NET_LOCAL ? '&net=local' : ''); }; document.body.appendChild(d); }
 const netMsg = t => { $('on-msg').textContent = t || ''; };
